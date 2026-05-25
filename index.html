@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pragathi – Levista Loyalty Dashboard</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --pink:#0F4C81;
+  --pink-soft:#E9F2FB;
+  --pink-mid:#CFE0F1;
+  --gold:#D9861C;
+  --gold-soft:#FFF3E4;
+  --green:#12805C;
+  --green-soft:#EBF8F3;
+  --blue:#0F4C81;
+  --blue-soft:#E9F2FB;
+  --purple:#102F4A;
+  --purple-soft:#EEF4FA;
+  --bg:#EEF3F8;
+  --card:#FFFFFF;
+  --text:#142033;
+  --muted:#66758A;
+  --border:#D9E2EC;
+  --sidebar:240px;
+  --shadow:0 10px 28px rgba(16, 42, 67, .08);
+  --shadow-lg:0 18px 36px rgba(16, 42, 67, .12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,#F7FBFF 0%,#EEF3F8 100%);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+
+/* ── TOPBAR ── */
+.topbar{
+  min-height:84px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;position:sticky;top:0;z-index:300;
+  box-shadow:0 6px 18px rgba(21, 28, 45, .04);
+  backdrop-filter:blur(8px);
+  flex-shrink:0;
+  gap:18px;
+}
+.topbar-left{display:flex;align-items:center;gap:14px;min-width:0;}
+.topbar-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;}
+.topbar-search{
+  width:min(460px,100%);padding:14px 20px;border-radius:28px;border:1.5px solid var(--border);
+  font-size:13px;outline:none;font-family:inherit;background:#fff;
+  transition:border-color .15s, box-shadow .15s;
+}
+.section-search-wrap{
+  width:100%;display:flex;justify-content:center;position:relative;margin:6px 0 18px;
+}
+.section-search-wrap .topbar-search{width:min(560px,100%);}
+.section-search-wrap .search-suggestions{
+  left:50%;transform:translateX(-50%);width:min(560px,100%);
+}
+.topbar-search:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(76,154,255,.10);}
+.search-suggestions{
+  position:absolute;top:calc(100% + 8px);left:0;width:min(420px,100%);
+  background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);
+  padding:8px;display:none;flex-direction:column;gap:4px;z-index:400;
+}
+.search-suggestions.show{display:flex;}
+.suggestion-item{
+  width:100%;border:none;background:#fff;border-radius:12px;padding:10px 12px;text-align:left;
+  font-family:inherit;cursor:pointer;transition:background .15s,color .15s;
+}
+.suggestion-item:hover{background:var(--blue-soft);}
+.suggestion-title{font-size:12px;font-weight:700;color:var(--text);}
+.suggestion-meta{font-size:10px;color:var(--muted);margin-top:2px;}
+.topbar-logo{display:flex;align-items:center;justify-content:flex-start;flex-shrink:0;min-width:0;}
+.topbar-logo img{height:58px;max-width:100%;width:auto;display:block;}
+.settings-btn{
+  width:42px;height:42px;border-radius:12px;border:1px solid var(--border);background:#fff;color:var(--blue);
+  font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:var(--shadow);
+}
+.settings-btn:hover{background:var(--blue-soft);}
+.session-chip{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;
+  background:#fff;border:1px solid var(--border);box-shadow:var(--shadow);
+}
+.session-badge{
+  width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--blue-soft);color:var(--blue);font-size:12px;font-weight:800;text-transform:uppercase;
+}
+.session-meta{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.session-name{font-size:12px;font-weight:800;color:var(--text);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.session-role{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+.logout-btn{
+  border:1px solid var(--border);background:#fff;color:var(--text);border-radius:12px;padding:10px 14px;
+  font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;
+}
+.logout-btn:hover{background:#F7F8FC;}
+
+/* ── LAYOUT ── */
+.shell{display:flex;flex:1;min-height:0;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:var(--sidebar);min-width:var(--sidebar);
+  background:#FFFFFF;border-right:1px solid var(--border);
+  padding:20px 16px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:4px;
+  box-shadow:none;
+}
+.sidebar-title{
+  font-family:inherit;font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:1px;color:var(--muted);
+  padding:6px 4px 10px;border-bottom:1px solid var(--border);
+  margin-bottom:8px;display:flex;align-items:center;gap:6px;
+}
+.filter-group{margin-bottom:14px;}
+.filter-label{
+  font-size:9px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.7px;color:var(--muted);margin-bottom:5px;
+  padding:0 2px;
+}
+.filter-select{
+  width:100%;padding:7px 10px;border-radius:10px;
+  border:1.5px solid var(--border);font-family:inherit;
+  font-size:11px;color:var(--text);background:#fff;outline:none;
+  cursor:pointer;transition:border-color .15s;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238A8AA8'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+  padding-right:28px;
+}
+.filter-select:focus{border-color:var(--pink);}
+.btn-apply{
+  width:100%;padding:9px;border-radius:10px;border:none;
+  background:var(--pink);color:#fff;font-family:inherit;
+  font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;
+  margin-top:4px;
+}
+.btn-apply:hover{background:#0A3A63;transform:scale(1.02);}
+.btn-reset{
+  width:100%;padding:8px;border-radius:10px;border:1.5px solid var(--border);
+  background:#fff;color:var(--muted);font-family:inherit;
+  font-size:11px;font-weight:600;cursor:pointer;margin-top:6px;transition:all .15s;
+}
+.btn-reset:hover{border-color:var(--pink);color:var(--pink);}
+
+/* ── MAIN ── */
+.main{flex:1;overflow-y:auto;min-width:0;padding:22px;display:flex;flex-direction:column;gap:20px;background:#F7F9FC;}
+
+/* ── KPI CARDS ── */
+.kpi-row{display:grid;grid-template-columns:repeat(6,minmax(175px,1fr));gap:16px;}
+.kpi-card{
+  background:#FFFFFF;border-radius:18px;padding:20px 20px 18px;
+  box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;
+  animation:fadeUp .4s ease both;cursor:default;
+  border:1px solid var(--border);
+  border-top:1px solid var(--border);
+}
+.kpi-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
+.kpi-card.c1{box-shadow:0 10px 28px rgba(99,91,206,.08);}
+.kpi-card.c2{box-shadow:0 10px 28px rgba(76,141,246,.08);}
+.kpi-card.c3{box-shadow:0 10px 28px rgba(38,198,195,.08);}
+.kpi-card.c4{box-shadow:0 10px 28px rgba(124,110,230,.08);}
+.kpi-card.c5{box-shadow:0 10px 28px rgba(123,129,144,.08);}
+.kpi-card.c2{
+  background:linear-gradient(135deg,#FFF6D2 0%,#F1D17A 45%,#FFF9E3 100%);
+  border-color:#CFAE4E;
+}
+.kpi-card.c2 .kpi-icon{
+  background:linear-gradient(135deg,#7A5A00 0%,#D4AF37 40%,#FFF1A8 56%,#C99810 76%,#7A5A00 100%);
+  color:#241A00;
+}
+.kpi-card.c2 .kpi-val,.kpi-card.c2 .kpi-label{color:#3B2A00;}
+.kpi-card.c3{
+  background:linear-gradient(135deg,#F4F7FA 0%,#C9CFD7 46%,#FAFCFF 100%);
+  border-color:#A0A9B6;
+}
+.kpi-card.c3 .kpi-icon{
+  background:linear-gradient(135deg,#6F7782 0%,#C7CCD3 38%,#F4F7FA 56%,#B0B7C1 74%,#6F7782 100%);
+  color:#16202B;
+}
+.kpi-card.c3 .kpi-val,.kpi-card.c3 .kpi-label{color:#293544;}
+.kpi-card.c4{
+  background:linear-gradient(135deg,#F7E8DC 0%,#D6A277 45%,#FDF2EA 100%);
+  border-color:#B78056;
+}
+.kpi-card.c4 .kpi-icon{
+  background:linear-gradient(135deg,#7A4A2B 0%,#B87742 38%,#E0AE7B 56%,#A86635 74%,#7A4A2B 100%);
+  color:#23150C;
+}
+.kpi-card.c4 .kpi-val,.kpi-card.c4 .kpi-label{color:#4A2D1B;}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.kpi-icon{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.kpi-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:10px;}
+.kpi-val{font-family:inherit;font-size:30px;font-weight:700;line-height:1;}
+.kpi-label{font-size:12px;color:var(--muted);margin-top:6px;font-weight:600;}
+.kpi-sub{font-size:9px;color:var(--muted);margin-top:2px;}
+
+/* ── OUTLET SECTION ── */
+.table-card{
+  background:#FFFFFF;border-radius:18px;padding:22px;
+  box-shadow:var(--shadow);animation:fadeUp .45s .1s ease both;
+  overflow:hidden;border:1px solid var(--border);
+}
+.admin-card{
+  background:#FFFFFF;border-radius:18px;padding:20px 22px;border:1px solid var(--border);
+  box-shadow:var(--shadow);display:none;
+}
+.admin-card.show{display:block;}
+.admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.admin-title{font-size:18px;font-weight:800;color:var(--text);}
+.admin-subtitle{margin-top:5px;font-size:12px;color:var(--muted);}
+.admin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px;align-items:end;}
+.toggle-group{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--border);
+  border-radius:14px;background:#F8FBFE;
+}
+.toggle-label{font-size:12px;font-weight:700;color:var(--text);}
+.toggle-switch{width:18px;height:18px;accent-color:var(--blue);}
+.admin-status{margin-top:12px;font-size:12px;color:var(--muted);}
+.inline-msg{font-size:12px;color:var(--muted);}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.card-title{font-family:inherit;font-size:19px;font-weight:700;}
+.card-title span{color:var(--pink);}
+.table-info{font-size:13px;color:var(--muted);font-weight:500;}
+.section-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.excel-filter-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 10px;}
+.excel-filter-btn{
+  border:1px solid var(--border);background:#fff;color:var(--text);border-radius:10px;
+  padding:8px 12px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;
+}
+.excel-filter-btn:hover{background:#F7F8FC;}
+.excel-filter-info{font-size:11px;color:var(--muted);font-weight:600;}
+.excel-filter-panel{
+  display:none;border:1px solid var(--border);border-radius:14px;background:#FBFDFF;
+  padding:12px;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:10px;
+}
+.excel-filter-panel.show{display:grid;}
+.excel-filter-item{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.excel-filter-item label{font-size:10px;font-weight:800;color:#5E6C81;text-transform:uppercase;letter-spacing:.6px;}
+.excel-filter-item select{
+  min-height:90px;border:1px solid var(--border);border-radius:10px;padding:6px;
+  font-size:11px;background:#fff;color:var(--text);font-family:inherit;
+}
+.view-toggle{display:inline-flex;background:#F7F8FC;border:1px solid var(--border);border-radius:999px;padding:4px;gap:4px;}
+.view-btn{
+  border:none;background:transparent;color:var(--muted);padding:10px 16px;border-radius:999px;
+  font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+}
+.view-btn.active{background:#fff;color:var(--pink);box-shadow:0 1px 3px rgba(99,91,206,.12);}
+.download-btn{
+  border:1px solid var(--border);background:#FFFFFF;color:var(--text);border-radius:12px;padding:10px 16px;
+  font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;
+  box-shadow:none;
+}
+.download-btn:hover{background:#F7F8FC;}
+.unbilled-btn.active{
+  background:#0F4C81;
+  color:#fff;
+  border-color:#0F4C81;
+}
+.metric-pill{
+  display:none;
+  border:1px solid var(--border);
+  background:#fff;
+  color:var(--text);
+  border-radius:999px;
+  padding:8px 12px;
+  font-size:11px;
+  font-weight:700;
+}
+.metric-pill.show{display:inline-flex;}
+.unbilled-filter{
+  display:none;
+  min-width:170px;
+  border:1px solid var(--border);
+  background:#fff;
+  color:var(--text);
+  border-radius:12px;
+  padding:9px 10px;
+  font-size:11px;
+  font-weight:700;
+  font-family:inherit;
+}
+.unbilled-filter.show{display:inline-block;}
+.sale-cell{
+  text-align:center;
+  font-weight:700;
+}
+.sale-cell.sale-zero{
+  background:#FDE8E8;
+  color:#B42318;
+}
+.sale-cell.sale-positive{
+  background:#FFF6CC;
+  color:#7A5D00;
+}
+.redeem-table-btn{
+  border:none;background:linear-gradient(135deg,#0F4C81,#0A3A63);color:#fff;border-radius:999px;padding:9px 14px;
+  font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;
+}
+.redeem-table-btn:hover{filter:brightness(1.04);}
+.count-pill{
+  background:#F6F8FC;color:var(--muted);border-radius:999px;padding:8px 13px;
+  font-size:12px;font-weight:700;
+}
+.slab-pill{
+  padding:4px 10px;border-radius:20px;font-size:9px;font-weight:800;
+  display:inline-block;white-space:nowrap;
+  border:1px solid rgba(0,0,0,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 1px 2px rgba(0,0,0,.08);
+}
+.slab-maharaja{
+  background:linear-gradient(135deg,#7A5A00 0%,#D4AF37 35%,#FFF1A8 52%,#C99810 72%,#7A5A00 100%);
+  color:#181100;border-color:#8F6A00;text-shadow:0 1px 0 rgba(255,255,255,.35);
+}
+.slab-raja{
+  background:linear-gradient(135deg,#6F7782 0%,#C7CCD3 34%,#F4F7FA 52%,#B0B7C1 70%,#6F7782 100%);
+  color:#111922;border-color:#7D8794;text-shadow:0 1px 0 rgba(255,255,255,.45);
+}
+.slab-yuvaraja{
+  background:linear-gradient(135deg,#7A4A2B 0%,#B87742 34%,#E0AE7B 52%,#A86635 72%,#7A4A2B 100%);
+  color:#1F1209;border-color:#7A4728;text-shadow:0 1px 0 rgba(255,255,255,.28);
+}
+.slab-noclub{background:#FFE5E5;color:#B42318;}
+.pts-val{font-family:inherit;font-weight:700;color:var(--blue);font-size:12px;}
+.num-val{font-family:inherit;font-weight:700;font-size:11px;}
+.growth-pos{color:var(--green);font-weight:700;}
+.growth-neg{color:var(--pink);font-weight:700;}
+.outlet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;}
+.outlet-card{
+  background:#FFFFFF;border-radius:18px;padding:18px 18px 16px;border:1px solid var(--border);
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;
+}
+.outlet-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.outlet-card-name{font-family:inherit;font-size:16px;font-weight:700;line-height:1.2;}
+.outlet-card-id{font-size:13px;color:var(--muted);margin-top:3px;}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.metric-box{border-radius:14px;padding:12px 12px 10px;min-height:76px;border:1px solid var(--border);}
+.metric-label{font-size:10px;line-height:1.2;color:#6D7594;text-transform:uppercase;font-weight:700;}
+.metric-value{font-family:inherit;font-size:22px;font-weight:700;line-height:1.1;margin-top:6px;}
+.metric-box.base{background:#EEF4FA;}
+.metric-box.base .metric-value{color:#102F4A;}
+.metric-box.focus{background:#E9F2FB;}
+.metric-box.focus .metric-value{color:#0F4C81;}
+.metric-box.growth{background:#FFF3E4;}
+.metric-box.growth .metric-value{color:#D9861C;}
+.metric-box.total{background:#F7F8FC;}
+.metric-box.total .metric-value{color:#171A21;}
+.outlet-table-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:16px;}
+.outlet-table{width:100%;border-collapse:collapse;background:#fff;}
+.outlet-table thead tr{background:#FAFBFD;}
+.outlet-table th{
+  padding:10px 12px;text-align:left;font-size:10px;font-weight:700;color:#617086;
+  text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);
+}
+.th-sort-btn{
+  border:none;background:transparent;padding:0;margin:0;display:inline-flex;align-items:center;gap:4px;
+  color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;
+}
+.th-sort-icon{font-size:9px;color:#9AA7B8;line-height:1;}
+.th-sort-icon.active{color:#0F4C81;}
+.outlet-table td{padding:10px 12px;border-bottom:1px solid #EDF1F6;font-size:11px;vertical-align:middle;}
+.outlet-table tbody tr:hover{background:#F8FBFF;}
+.outlet-table tbody tr:last-child td{border-bottom:none;}
+.outlet-name-cell{font-weight:700;color:var(--text);}
+.ach-progress-wrap{display:flex;align-items:center;gap:8px;min-width:150px;}
+.ach-progress-track{width:110px;height:8px;border-radius:999px;background:#E7EDF5;overflow:hidden;}
+.ach-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#12805C,#2BB673);}
+.ach-progress-label{font-size:10px;font-weight:700;color:#0F4C81;min-width:42px;text-align:right;}
+
+/* ── LOADER ── */
+.loader-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;gap:12px;}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--pink);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.load-text{font-size:12px;color:var(--muted);}
+.error-box{background:var(--pink-soft);border:1px solid var(--pink-mid);border-radius:12px;padding:14px 18px;color:var(--pink);font-size:12px;font-weight:600;}
+
+.export-modal{
+  position:fixed;inset:0;background:rgba(19, 24, 38, .22);display:none;
+  align-items:center;justify-content:center;z-index:1000;padding:20px;
+}
+.auth-modal{
+  position:fixed;inset:0;background:rgba(12, 28, 45, .38);display:none;
+  align-items:center;justify-content:center;z-index:1200;padding:20px;
+}
+.settings-modal{
+  position:fixed;inset:0;background:rgba(12, 28, 45, .28);display:none;align-items:center;justify-content:center;z-index:1150;padding:20px;
+}
+.settings-modal.show{display:flex;}
+.settings-dialog{
+  width:min(960px,100%);max-height:min(88vh,860px);overflow:auto;background:#fff;border:1px solid var(--border);border-radius:22px;
+  box-shadow:0 24px 56px rgba(12, 28, 45, .18);padding:22px;
+}
+.settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;}
+.settings-title{font-size:22px;font-weight:800;color:var(--text);}
+.settings-subtitle{margin-top:6px;font-size:13px;color:var(--muted);}
+.settings-table-wrap{border:1px solid var(--border);border-radius:16px;overflow:auto;}
+.settings-table{width:100%;border-collapse:collapse;background:#fff;}
+.settings-table th,.settings-table td{padding:12px 10px;border-bottom:1px solid #e7edf4;font-size:12px;text-align:left;vertical-align:middle;}
+.settings-table th{background:#f8fbfe;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);}
+.settings-table tbody tr:last-child td{border-bottom:none;}
+.settings-check{width:18px;height:18px;accent-color:var(--blue);}
+.settings-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap;}
+.settings-close{
+  border:1px solid var(--border);background:#fff;color:var(--text);border-radius:12px;padding:10px 14px;font-size:12px;font-weight:700;cursor:pointer;
+}
+.settings-status{font-size:12px;color:var(--muted);margin-top:10px;}
+.auth-modal.show{display:flex;}
+.auth-dialog{
+  width:min(420px,100%);background:#fff;border:1px solid var(--border);border-radius:22px;
+  box-shadow:0 24px 56px rgba(12, 28, 45, .18);padding:24px;
+}
+.auth-title{font-size:24px;font-weight:800;color:var(--text);}
+.auth-subtitle{margin-top:8px;font-size:13px;line-height:1.5;color:var(--muted);}
+.auth-field{margin-top:16px;}
+.auth-label{display:block;margin-bottom:6px;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+.auth-input{
+  width:100%;padding:13px 14px;border:1.5px solid var(--border);border-radius:14px;font-size:14px;
+  font-family:inherit;outline:none;background:#fff;color:var(--text);
+}
+.auth-input:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(15,76,129,.10);}
+.auth-actions{display:flex;gap:10px;margin-top:18px;}
+.auth-btn{
+  flex:1;border:none;border-radius:14px;padding:13px 16px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;
+}
+.auth-btn.primary{background:linear-gradient(135deg,#0F4C81,#0A3A63);color:#fff;}
+.auth-btn.secondary{background:#F3F7FB;color:var(--text);border:1px solid var(--border);}
+.auth-status{margin-top:14px;font-size:12px;color:var(--muted);min-height:16px;}
+.export-modal.show{display:flex;}
+.export-dialog{
+  width:min(360px,100%);background:#FFFFFF;border:1px solid var(--border);border-radius:20px;
+  box-shadow:0 20px 44px rgba(19, 24, 38, .16);padding:22px;
+}
+.export-title{font-size:20px;font-weight:700;color:var(--text);margin-bottom:6px;}
+.export-subtitle{font-size:13px;color:var(--muted);margin-bottom:18px;}
+.export-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.export-option{
+  border:1px solid var(--border);background:#FFFFFF;border-radius:16px;padding:18px 12px;
+  font-family:inherit;cursor:pointer;text-align:center;transition:all .15s;
+  color:var(--text);font-size:14px;font-weight:700;
+}
+.export-option small{display:block;margin-top:6px;font-size:11px;font-weight:500;color:var(--muted);}
+.export-option:hover{border-color:var(--pink);background:var(--pink-soft);color:var(--pink);}
+.export-cancel{
+  width:100%;margin-top:14px;border:1px solid var(--border);background:#F8FAFD;color:var(--text);
+  border-radius:12px;padding:11px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+}
+.export-cancel:hover{background:#F1F4F9;}
+
+/* ── EMPTY ── */
+.empty-state{text-align:center;padding:28px;color:var(--muted);font-size:12px;}
+
+/* ── ANIM ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── PAGINATION ── */
+.pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;flex-wrap:wrap;gap:8px;}
+.pg-info{font-size:12px;color:var(--muted);}
+.pg-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.pg-btn{
+  min-width:32px;height:32px;padding:0 10px;border-radius:8px;border:1.5px solid var(--border);
+  background:#fff;cursor:pointer;font-size:12px;font-weight:700;color:var(--text);
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.pg-btn:hover,.pg-btn.active{background:var(--pink);color:#fff;border-color:var(--pink);}
+.pg-btn:disabled{opacity:.4;cursor:not-allowed;}
+.pg-action{min-width:58px;}
+.pg-gap{display:flex;align-items:center;justify-content:center;color:var(--muted);padding:0 2px;font-size:12px;}
+
+@media(max-width:1440px){
+  .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .outlet-grid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}
+}
+@media(max-width:1024px){
+  .topbar{padding:12px 18px;}
+  .shell{flex-direction:column;}
+  .sidebar{
+    width:100%;min-width:unset;flex-direction:row;flex-wrap:wrap;gap:12px;
+    padding:14px 16px;overflow:visible;border-right:none;border-bottom:1px solid var(--border);
+  }
+  .filter-group{flex:1 1 160px;min-width:160px;margin-bottom:0;}
+  .btn-apply,.btn-reset{flex:1 1 160px;}
+  .main{padding:16px;}
+  .kpi-row{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .section-actions{justify-content:flex-start;}
+  .session-chip{max-width:100%;}
+}
+@media(max-width:860px){
+  .kpi-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .topbar{
+    gap:12px;flex-wrap:wrap;padding:14px 16px 16px;
+    border-radius:0 0 24px 24px;
+    box-shadow:0 10px 24px rgba(16, 42, 67, .10);
+  }
+  .topbar-left{width:100%;order:1;}
+  .topbar-right{width:100%;order:2;justify-content:flex-start;}
+  .topbar-logo{justify-content:flex-start;}
+  .topbar-logo img{height:46px;}
+  .topbar-search{width:100%;padding:11px 14px;}
+  .search-suggestions{width:100%;}
+  .shell{padding:10px 10px 18px;gap:12px;}
+  .sidebar{
+    margin:0;border:1px solid var(--border);border-radius:22px;
+    background:rgba(255,255,255,.95);box-shadow:var(--shadow);
+  }
+  .sidebar-title{
+    width:100%;padding:0 2px 10px;margin-bottom:0;border-bottom:none;font-size:11px;
+  }
+  .table-card{padding:16px;border-radius:22px;}
+  .card-head{align-items:flex-start;}
+  .section-actions{width:100%;justify-content:space-between;}
+  .kpi-row{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    overflow:visible;
+    padding-bottom:0;
+  }
+  .outlet-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .session-name{max-width:none;}
+  .topbar-right > *{flex:1 1 auto;}
+  .auth-dialog,.export-dialog,.settings-dialog{
+    width:100%;max-width:none;border-radius:24px 24px 0 0;margin-top:auto;
+  }
+}
+@media(max-width:640px){
+  .kpi-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .sidebar{padding:12px;}
+  .filter-group,.btn-apply,.btn-reset{flex:1 1 100%;min-width:100%;}
+  .main{padding:12px;gap:14px;}
+  .table-card{padding:14px;border-radius:14px;}
+  .kpi-card{padding:14px 14px 12px;border-radius:14px;}
+  .kpi-top{margin-bottom:8px;}
+  .kpi-val{font-size:22px;}
+  .outlet-grid{grid-template-columns:1fr;}
+  .outlet-card{padding:14px 14px 12px;border-radius:14px;}
+  .outlet-card-head{flex-direction:column;align-items:flex-start;}
+  .metric-grid{grid-template-columns:1fr 1fr;}
+  .section-actions{gap:10px;}
+  .admin-grid{grid-template-columns:1fr;}
+  .auth-actions{flex-direction:column;}
+  .export-options{grid-template-columns:1fr;}
+  .session-chip{width:100%;padding:10px 12px;}
+  .logout-btn{width:100%;}
+  .section-actions > *{width:100%;}
+  .download-btn,.count-pill{width:100%;}
+  .view-toggle{width:100%;}
+  .sidebar-title{font-size:12px;}
+  .topbar-right{gap:10px;}
+  .topbar-left,.topbar-right{align-items:stretch;}
+  .section-search-wrap{margin:2px 0 14px;}
+  .outlet-table-wrap{border-radius:18px;}
+  .filter-group{min-width:calc(50% - 6px);}
+  .btn-apply,.btn-reset{min-width:calc(50% - 6px);}
+  .outlet-table th,.outlet-table td{padding:9px 8px;font-size:10px;}
+  .ach-progress-wrap{min-width:120px;gap:6px;}
+  .ach-progress-track{width:78px;}
+  .th-sort-btn{gap:2px;}
+}
+@media(max-width:420px){
+  .topbar{padding:10px 12px;}
+  .topbar-logo img{height:40px;}
+  .topbar-search{font-size:11px;padding:10px 12px;}
+  .card-title{font-size:15px;}
+  .table-info{font-size:10px;}
+  .view-toggle{width:100%;justify-content:space-between;}
+  .view-btn{flex:1;text-align:center;padding:8px 10px;}
+  .count-pill{width:100%;text-align:center;}
+  .download-btn{width:100%;}
+  .metric-grid{grid-template-columns:1fr;}
+  .sidebar{padding:10px;}
+  .filter-select,.btn-apply,.btn-reset{border-radius:12px;}
+  .kpi-row{grid-template-columns:1fr;}
+  .auth-dialog,.export-dialog{padding:18px;}
+  .filter-group,.btn-apply,.btn-reset{min-width:100%;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="settings-btn" id="settingsBtn" type="button" onclick="openSettingsModal()" title="Access Settings" style="display:none;">⚙</button>
+    <div class="topbar-logo">
+      <img src="pragathi_club.png" alt="Pragathi Club Logo">
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="session-chip">
+      <div class="session-badge" id="sessionBadge">--</div>
+      <div class="session-meta">
+        <div class="session-name" id="sessionName">Not signed in</div>
+        <div class="session-role" id="sessionRole">Awaiting login</div>
+      </div>
+    </div>
+    <button class="logout-btn" type="button" onclick="signOutUser()">Logout</button>
+    <div class="topbar-logo">
+      <img src="Logo.png" alt="Levista Coffee Logo">
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- SIDEBAR FILTERS -->
+  <aside class="sidebar">
+    <div class="sidebar-title">🔽 Filters</div>
+
+    <div class="filter-group">
+      <div class="filter-label">Month</div>
+      <select class="filter-select" id="f_Month" onchange="handleFilterChange('Month')"><option value="">All Months</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Subzone</div>
+      <select class="filter-select" id="f_Subzone" onchange="handleFilterChange('Subzone')"><option value="">All Subzones</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">RSM</div>
+      <select class="filter-select" id="f_RSM" onchange="handleFilterChange('RSM')"><option value="">All RSM</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">ASM</div>
+      <select class="filter-select" id="f_ASM" onchange="handleFilterChange('ASM')"><option value="">All ASM</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">SO</div>
+      <select class="filter-select" id="f_SO" onchange="handleFilterChange('SO')"><option value="">All SO</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">DB Name</div>
+      <select class="filter-select" id="f_DB_Name" onchange="handleFilterChange('DB Name')"><option value="">All DB</option></select>
+    </div>
+
+    <button class="btn-apply" onclick="applyFilters()">Apply Filters</button>
+    <button class="btn-reset" onclick="resetFilters()">↺ Reset</button>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <!-- KPI CARDS -->
+    <div class="kpi-row" id="kpiRow">
+      <div class="kpi-card c1" style="animation-delay:.05s">
+        <div class="kpi-top">
+          <div class="kpi-icon" style="background:var(--pink-soft)">🏪</div>
+          <div class="kpi-badge" style="background:var(--pink-soft);color:var(--pink)">Enrolled</div>
+        </div>
+        <div class="kpi-val" id="kv_enrolled">—</div>
+        <div class="kpi-label">Total Outlets Enrolled</div>
+      </div>
+      <div class="kpi-card c2" style="animation-delay:.10s">
+        <div class="kpi-top">
+          <div class="kpi-icon">👑</div>
+        </div>
+        <div class="kpi-val" id="kv_maharaja">—</div>
+        <div class="kpi-label">Maharaja</div>
+      </div>
+      <div class="kpi-card c3" style="animation-delay:.15s">
+        <div class="kpi-top">
+          <div class="kpi-icon">♚</div>
+        </div>
+        <div class="kpi-val" id="kv_raja">—</div>
+        <div class="kpi-label">Raja</div>
+      </div>
+      <div class="kpi-card c4" style="animation-delay:.20s">
+        <div class="kpi-top">
+          <div class="kpi-icon">♔</div>
+        </div>
+        <div class="kpi-val" id="kv_yuvaraja">—</div>
+        <div class="kpi-label">Yuvaraja</div>
+      </div>
+      <div class="kpi-card c5" style="animation-delay:.25s">
+        <div class="kpi-top">
+          <div class="kpi-icon" style="background:#F4F8FC;color:#8FA2B8">◎</div>
+        </div>
+        <div class="kpi-val" id="kv_noclub" style="color:var(--muted)">—</div>
+        <div class="kpi-label">No Club</div>
+      </div>
+      <div class="kpi-card c1" style="animation-delay:.30s">
+        <div class="kpi-top">
+          <div class="kpi-icon" style="background:var(--blue-soft)">💯</div>
+          <div class="kpi-badge" style="background:var(--blue-soft);color:var(--blue)">Points</div>
+        </div>
+        <div class="kpi-val" id="kv_total_points" style="color:var(--blue)">—</div>
+        <div class="kpi-label">Total Points</div>
+      </div>
+    </div>
+
+    <!-- ALL OUTLETS -->
+    <div class="table-card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">All <span>Outlets</span></div>
+          <div class="table-info" id="top10Info">Loading data…</div>
+        </div>
+        <div class="section-actions">
+          <div class="count-pill" id="top10Count">0 outlets</div>
+          <div class="metric-pill" id="unbilledTotalPill">Total Outlets: 0</div>
+          <div class="metric-pill" id="unbilledZeroPill">Unbilled Outlets: 0</div>
+          <div class="metric-pill" id="unbilledBilledPill">Billed Outlets: 0</div>
+          <select class="unbilled-filter" id="unbilledTypeFilter" onchange="handleUnbilledTypeChange(this.value)">
+            <option value="all">All Outlets</option>
+            <option value="unbilled">Unbilled Outlets</option>
+            <option value="billed">Billed Outlets</option>
+          </select>
+          <button class="download-btn unbilled-btn" id="unbilledToggleBtn" type="button" onclick="toggleUnbilledView()">Unbilled Outlets</button>
+          <button class="download-btn" type="button" onclick="openExportPrompt()">Download</button>
+        </div>
+      </div>
+      <div class="section-search-wrap">
+        <input class="topbar-search" id="searchBox" placeholder="Search outlet / DB / outlet ID / slab..." oninput="searchTable(this.value)">
+        <div class="search-suggestions" id="searchSuggestions"></div>
+      </div>
+      <div id="top10Area">
+        <div class="loader-wrap"><div class="spinner"></div><div class="load-text">Preparing top outlets…</div></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="settings-modal" id="settingsModal" onclick="closeSettingsModal(event)">
+  <div class="settings-dialog" onclick="event.stopPropagation()">
+    <div class="settings-head">
+      <div>
+        <div class="settings-title">Access Details</div>
+        <div class="settings-subtitle">Admin can review and update redeem and submit access for each user.</div>
+      </div>
+      <button class="settings-close" type="button" onclick="closeSettingsModal()">Close</button>
+    </div>
+    <div class="settings-table-wrap">
+      <table class="settings-table">
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>Role</th>
+            <th>RSM</th>
+            <th>ASM</th>
+            <th>Subzone</th>
+            <th>Redeem</th>
+            <th>Submit</th>
+            <th>Active</th>
+          </tr>
+        </thead>
+        <tbody id="settingsTableBody">
+          <tr><td colspan="8">Loading access details…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="settings-actions">
+      <button class="btn-apply" type="button" onclick="saveAccessDetails()" style="margin-top:0;">Save Access Changes</button>
+    </div>
+    <div class="settings-status" id="settingsStatus">Only admin can open this settings screen.</div>
+  </div>
+</div>
+
+<div class="auth-modal" id="authModal">
+  <div class="auth-dialog">
+    <div class="auth-title">Dashboard Login</div>
+    <div class="auth-subtitle"></div>
+    <div class="auth-field">
+      <label class="auth-label" for="loginEmail">Email</label>
+      <input class="auth-input" id="loginEmail" type="email" autocomplete="username" placeholder="name@levista.in">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label" for="loginPassword">Password</label>
+      <input class="auth-input" id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password">
+    </div>
+    <div class="auth-actions">
+      <button class="auth-btn primary" type="button" onclick="signInUser()">Log In</button>
+      <button class="auth-btn secondary" type="button" onclick="prefillLoginEmail()">Use Login Email</button>
+    </div>
+    <div class="auth-status" id="authStatus">Sign in to continue.</div>
+  </div>
+</div>
+
+<div class="export-modal" id="exportModal" onclick="closeExportPrompt(event)">
+  <div class="export-dialog" onclick="event.stopPropagation()">
+    <div class="export-title">Export data</div>
+    <div class="export-subtitle" id="exportSubtitle">Choose the file format for the current outlet list.</div>
+    <div class="export-options">
+      <button class="export-option" type="button" onclick="downloadCurrentData('pdf')">
+        PDF
+        <small>Open and download report</small>
+      </button>
+      <button class="export-option" type="button" onclick="downloadCurrentData('excel')">
+        Excel
+        <small>Download spreadsheet</small>
+      </button>
+    </div>
+    <button class="export-cancel" type="button" onclick="closeExportPrompt()">Cancel</button>
+  </div>
+</div>
+
+<script>
+const supabaseLib = window.supabase;
+const sb = supabaseLib?.createClient(
+  'https://hyjhikwzefmxmgxqzgiy.supabase.co',
+  'sb_publishable_10THZk6QObTD-T4_8jHU6g_JIqbgy71'
+);
+
+const TABLE = 'Pragathi';
+const ACCESS_TABLE = 'user_access_control';
+const COL = {
+  OUTLET_ID: 'Outlet Id',
+  OUTLET_NAME: 'Outlet Name',
+  DB_CODE: 'DB Code',
+  DB_NAME: 'DB Name',
+  QUARTER_CLUB: 'Quarter Club',
+  MONTHLY_CLUB: 'Monthly Club',
+  LYSQ: 'LYSQ',
+  Q_TGT: 'Q Tgt',
+  Q_ACH: 'Q Ach',
+  TOTAL_POINTS: 'Total Points',
+  BASE_POINT: 'Base Point',
+  FOCUS_BRAND_POINTS: 'Focus Brand Points',
+  GROWTH_POINTS: 'Growth Points',
+  SLABS: 'Slabs'
+};
+const SUM_COLUMNS = [COL.LYSQ, COL.Q_TGT, COL.Q_ACH, COL.BASE_POINT, COL.FOCUS_BRAND_POINTS, COL.GROWTH_POINTS, COL.TOTAL_POINTS];
+const FILTER_FIELDS = ['Month','Subzone','RSM','ASM','SO','DB Name'];
+const FILTER_DEFAULTS = {
+  Month: 'All Months',
+  Subzone: 'All Subzones',
+  RSM: 'All RSM',
+  ASM: 'All ASM',
+  SO: 'All SO',
+  'DB Name': 'All DB'
+};
+const FILTER_CHAIN = {
+  Month: ['Subzone','RSM','ASM','SO','DB Name'],
+  Subzone: ['RSM','ASM','SO','DB Name'],
+  RSM: ['ASM','SO','DB Name'],
+  ASM: ['SO','DB Name'],
+  SO: ['DB Name'],
+  'DB Name': []
+};
+let allData = [];
+let filteredData = [];
+let searchData = [];
+const INITIAL_VISIBLE_ROWS = 10;
+const PAGED_VISIBLE_ROWS = 100;
+const appState = {
+  session: null,
+  access: null,
+  authReady: false,
+  accessRows: []
+};
+const tableState = {
+  isExpanded: false,
+  currentPage: 1,
+  sortKey: COL.TOTAL_POINTS,
+  sortDir: 'desc',
+  mode: 'default',
+  unbilledType: 'all'
+};
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getFilterElementId(field) {
+  return `f_${String(field).replace(/\s+/g, '_')}`;
+}
+
+function showAuthModal(message = 'Sign in to continue.') {
+  document.getElementById('authStatus').textContent = message;
+  document.getElementById('authModal').classList.add('show');
+}
+
+function hideAuthModal() {
+  document.getElementById('authModal').classList.remove('show');
+}
+
+function prefillLoginEmail() {
+  if (appState.session?.user?.email) {
+    document.getElementById('loginEmail').value = appState.session.user.email;
+    document.getElementById('authStatus').textContent = 'Session email loaded.';
+  }
+}
+
+function updateSessionUi() {
+  const email = appState.session?.user?.email || 'Not signed in';
+  const role = appState.access?.role || 'Awaiting login';
+  const initials = email.slice(0, 2).toUpperCase();
+  document.getElementById('sessionBadge').textContent = initials;
+  document.getElementById('sessionName').textContent = email;
+  document.getElementById('sessionRole').textContent = role;
+  document.getElementById('settingsBtn').style.display = appState.access?.role === 'admin' ? 'flex' : 'none';
+}
+
+async function signInUser() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!email || !password) {
+    showAuthModal('Enter both email and password.');
+    return;
+  }
+  document.getElementById('authStatus').textContent = 'Signing in...';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    showAuthModal(error.message || 'Login failed.');
+    return;
+  }
+  appState.session = data.session;
+  hideAuthModal();
+  await bootstrapAfterLogin();
+}
+
+async function signOutUser() {
+  await sb.auth.signOut();
+  window.location.reload();
+}
+
+async function loadUserAccess(email) {
+  const { data, error } = await sb
+    .from(ACCESS_TABLE)
+    .select('*')
+    .eq('email', email)
+    .eq('is_active', true)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('No active access row found in user_access_control for this email.');
+  return data;
+}
+
+function parseAssignedSubzones(value) {
+  return String(value || '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
+function getAssignedSubzones() {
+  return parseAssignedSubzones(appState.access?.subzone);
+}
+
+function canAccessSubzone(subzone) {
+  const role = String(appState.access?.role || '').toLowerCase();
+  if (role === 'admin') return true;
+  const assignedSubzones = getAssignedSubzones();
+  if (!assignedSubzones.length) return false;
+  return assignedSubzones.includes(String(subzone || '').trim());
+}
+
+function applyAccessScope(rows) {
+  const access = appState.access;
+  if (!access) return [];
+  const role = String(access.role || '').toLowerCase();
+  if (role === 'admin') return rows;
+  if (role === 'rsm') {
+    return rows.filter(row => canAccessSubzone(row?.Subzone));
+  }
+  if (role === 'asm') {
+    return rows.filter(row => {
+      const asmMatch = String(row?.ASM || '').trim() === String(access.asm || '').trim();
+      return asmMatch;
+    });
+  }
+  if (role === 'so') {
+    return rows.filter(row => canAccessSubzone(row?.Subzone));
+  }
+  return [];
+}
+
+function canRedeem() {
+  return Boolean(appState.access?.can_redeem);
+}
+
+function canSubmitRedemption() {
+  return Boolean(appState.access?.can_submit_redemption);
+}
+
+async function fetchAll() {
+  try {
+    let rows = [];
+    let from = 0;
+    const chunk = 1000;
+    const role = String(appState.access?.role || '').toLowerCase();
+    const assignedSubzones = getAssignedSubzones();
+    while (true) {
+      let query = sb.from(TABLE).select('*');
+      if (role === 'rsm' || role === 'so') {
+        if (!assignedSubzones.length) {
+          rows = [];
+          break;
+        }
+        query = query.in('Subzone', assignedSubzones);
+      } else if (role === 'asm') {
+        query = query.eq('ASM', String(appState.access?.asm || '').trim());
+      }
+      const { data, error } = await query.range(from, from + chunk - 1);
+      if (error) throw error;
+      if (!data || data.length === 0) break;
+      rows = rows.concat(data);
+      if (data.length < chunk) break;
+      from += chunk;
+    }
+
+    allData = applyAccessScope(rows);
+    tableState.isExpanded = false;
+    tableState.currentPage = 1;
+    if (!allData.length) {
+      document.getElementById('top10Area').innerHTML = `<div class="empty-state">No outlet data is available for your access level.</div>`;
+      document.getElementById('top10Info').textContent = 'No rows visible';
+      document.getElementById('top10Count').textContent = '0 outlets';
+      setKpis([]);
+      return;
+    }
+
+    populateFilters(allData, getFilterValues());
+    applyFilters();
+  } catch (err) {
+    document.getElementById('top10Area').innerHTML = `<div class="error-box">Unable to load dashboard data.</div>`;
+    document.getElementById('top10Info').textContent = err.message || 'Connection failed';
+    setKpis([]);
+  }
+}
+
+function getFilterValues() {
+  return FILTER_FIELDS.reduce((acc, field) => {
+    acc[field] = document.getElementById(getFilterElementId(field))?.value || '';
+    return acc;
+  }, {});
+}
+
+function matchesFilters(row, filters) {
+  return FILTER_FIELDS.every(field => !filters[field] || row[field] == filters[field]);
+}
+
+function getParentScopedRows(targetField, filters) {
+  const parentFilters = {};
+  FILTER_FIELDS.forEach(field => {
+    if (field === targetField) return;
+    if (FILTER_CHAIN[targetField].includes(field)) return;
+    parentFilters[field] = filters[field];
+  });
+  return allData.filter(row => matchesFilters(row, parentFilters));
+}
+
+function populateFilters(data, selected = {}) {
+  FILTER_FIELDS.forEach(field => {
+    const sel = document.getElementById(getFilterElementId(field));
+    if (!sel) return;
+    const scopedRows = getParentScopedRows(field, selected);
+    const vals = [...new Set(scopedRows.map(r => r[field]).filter(v => v != null && v !== ''))].sort();
+    sel.innerHTML = `<option value="">${FILTER_DEFAULTS[field]}</option>`;
+    vals.forEach(v => {
+      const option = document.createElement('option');
+      option.value = v;
+      option.textContent = v;
+      if (selected[field] == v) option.selected = true;
+      sel.appendChild(option);
+    });
+    if (selected[field] && !vals.includes(selected[field])) {
+      sel.value = '';
+      selected[field] = '';
+    }
+  });
+}
+
+function handleFilterChange(changedField) {
+  FILTER_CHAIN[changedField].forEach(field => {
+    const el = document.getElementById(getFilterElementId(field));
+    if (el) el.value = '';
+  });
+  populateFilters(allData, getFilterValues());
+  applyFilters(false);
+}
+
+function applyFilters(resetSearch = true) {
+  const filters = getFilterValues();
+  populateFilters(allData, filters);
+  filteredData = allData.filter(row => matchesFilters(row, filters));
+  searchData = filteredData;
+  tableState.currentPage = 1;
+  if (resetSearch) {
+    document.getElementById('searchBox').value = '';
+    hideSuggestions();
+  }
+  setKpis(aggregateRowsByOutletId(filteredData));
+  renderTable();
+}
+
+function resetFilters() {
+  FILTER_FIELDS.forEach(field => {
+    const el = document.getElementById(getFilterElementId(field));
+    if (el) el.value = '';
+  });
+  populateFilters(allData, getFilterValues());
+  applyFilters();
+}
+
+function searchTable(q) {
+  const lq = q.toLowerCase();
+  searchData = filteredData.filter(r =>
+    (r[COL.OUTLET_NAME] || '').toLowerCase().includes(lq) ||
+    (r[COL.DB_NAME] || '').toLowerCase().includes(lq) ||
+    (r[COL.OUTLET_ID] || '').toString().toLowerCase().includes(lq) ||
+    normalizedSlabValue(r).includes(lq)
+  );
+  tableState.currentPage = 1;
+  renderSuggestions(q);
+  renderTable();
+}
+
+function suggestionKey(row) {
+  return `${row[COL.OUTLET_ID] || ''}|${row[COL.OUTLET_NAME] || ''}|${row[COL.DB_NAME] || ''}|${normalizedSlabValue(row)}`;
+}
+
+function renderSuggestions(query) {
+  const box = document.getElementById('searchSuggestions');
+  const q = (query || '').trim().toLowerCase();
+  if (!q) {
+    hideSuggestions();
+    return;
+  }
+  const seen = new Set();
+  const matches = [];
+  for (const row of filteredData) {
+    const values = [row[COL.OUTLET_NAME], row[COL.DB_NAME], row[COL.OUTLET_ID], normalizedSlabValue(row)].map(v => String(v || '').toLowerCase());
+    if (!values.some(v => v.includes(q))) continue;
+    const key = suggestionKey(row);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    matches.push(row);
+    if (matches.length >= 6) break;
+  }
+  if (!matches.length) {
+    hideSuggestions();
+    return;
+  }
+  box.innerHTML = matches.map(row => `
+    <button class="suggestion-item" type="button" data-value="${escapeHtml(String(row[COL.OUTLET_NAME] || row[COL.OUTLET_ID] || row[COL.DB_NAME] || ''))}" onclick="applySuggestion(this.dataset.value)">
+      <div class="suggestion-title">${escapeHtml(row[COL.OUTLET_NAME] || row[COL.DB_NAME] || 'Outlet')}</div>
+      <div class="suggestion-meta">${escapeHtml(String(row[COL.OUTLET_ID] || ''))} · ${escapeHtml(String(row[COL.DB_NAME] || ''))} · ${escapeHtml(normalizedSlabValue(row) || 'no club')}</div>
+    </button>
+  `).join('');
+  box.classList.add('show');
+}
+
+function hideSuggestions() {
+  document.getElementById('searchSuggestions')?.classList.remove('show');
+}
+
+function applySuggestion(value) {
+  document.getElementById('searchBox').value = value;
+  hideSuggestions();
+  searchTable(value);
+}
+
+function normalizedSlabValue(rowOrValue) {
+  const raw = typeof rowOrValue === 'object'
+    ? (rowOrValue?.Slab != null && String(rowOrValue.Slab).trim() !== '' ? rowOrValue.Slab : (rowOrValue?.Slabs ?? ''))
+    : (rowOrValue ?? '');
+  const cleaned = String(raw).trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!cleaned || cleaned === 'noclub' || cleaned === 'no club') return 'no club';
+  if (cleaned === 'maharaja') return 'maharaja';
+  if (cleaned === 'raja') return 'raja';
+  if (cleaned === 'yuvaraja') return 'yuvaraja';
+  return cleaned;
+}
+
+function slabRank(value) {
+  const slab = normalizedSlabValue(value);
+  if (slab === 'maharaja') return 4;
+  if (slab === 'raja') return 3;
+  if (slab === 'yuvaraja') return 2;
+  return 1;
+}
+
+function aggregateRowsByOutletId(rows) {
+  const grouped = new Map();
+  for (const row of rows || []) {
+    const outletId = String(row?.[COL.OUTLET_ID] ?? '').trim();
+    if (!outletId) continue;
+
+    if (!grouped.has(outletId)) {
+      const seed = { ...row, [COL.OUTLET_ID]: outletId };
+      SUM_COLUMNS.forEach(col => {
+        seed[col] = Number(seed[col] || 0);
+      });
+      grouped.set(outletId, seed);
+      continue;
+    }
+
+    const current = grouped.get(outletId);
+    SUM_COLUMNS.forEach(col => {
+      current[col] = Number(current[col] || 0) + Number(row?.[col] || 0);
+    });
+
+    if (!current[COL.OUTLET_NAME] && row?.[COL.OUTLET_NAME]) current[COL.OUTLET_NAME] = row[COL.OUTLET_NAME];
+    if (!current[COL.DB_CODE] && row?.[COL.DB_CODE]) current[COL.DB_CODE] = row[COL.DB_CODE];
+    if (!current[COL.DB_NAME] && row?.[COL.DB_NAME]) current[COL.DB_NAME] = row[COL.DB_NAME];
+    if (!current[COL.QUARTER_CLUB] && row?.[COL.QUARTER_CLUB]) current[COL.QUARTER_CLUB] = row[COL.QUARTER_CLUB];
+    if (!current[COL.MONTHLY_CLUB] && row?.[COL.MONTHLY_CLUB]) current[COL.MONTHLY_CLUB] = row[COL.MONTHLY_CLUB];
+    if (!current.SO && row?.SO) current.SO = row.SO;
+    if (!current.ASM && row?.ASM) current.ASM = row.ASM;
+    if (!current.RSM && row?.RSM) current.RSM = row.RSM;
+    if (!current.Subzone && row?.Subzone) current.Subzone = row.Subzone;
+    if (slabRank(row?.[COL.SLABS]) > slabRank(current?.[COL.SLABS])) current[COL.SLABS] = row[COL.SLABS];
+
+    const currentMonth = String(current?.Month || '').trim();
+    const rowMonth = String(row?.Month || '').trim();
+    if (rowMonth && (!currentMonth || rowMonth.localeCompare(currentMonth) > 0)) {
+      current.Month = rowMonth;
+      if (row?.[COL.QUARTER_CLUB]) current[COL.QUARTER_CLUB] = row[COL.QUARTER_CLUB];
+      if (row?.[COL.MONTHLY_CLUB]) current[COL.MONTHLY_CLUB] = row[COL.MONTHLY_CLUB];
+    }
+  }
+  return [...grouped.values()];
+}
+
+function latestMonthValue(rows) {
+  const months = rows.map(r => String(r?.Month ?? '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  return months.length ? months[months.length - 1] : '';
+}
+
+function latestSlabRows(rows) {
+  const latest = latestMonthValue(rows);
+  return latest ? rows.filter(r => String(r?.Month ?? '').trim() === latest) : rows;
+}
+
+function animCount(id, target, prefix = '', suffix = '') {
+  const el = document.getElementById(id);
+  let v = 0;
+  const step = () => {
+    v += Math.ceil((target - v) / 12);
+    if (v > target) v = target;
+    el.textContent = prefix + v.toLocaleString() + suffix;
+    if (v < target) requestAnimationFrame(step);
+  };
+  step();
+}
+
+function setKpis(data) {
+  const distinctCount = rows => new Set(rows.map(r => r[COL.OUTLET_ID]).filter(Boolean)).size;
+  const monthSelected = Boolean(document.getElementById(getFilterElementId('Month'))?.value);
+  const clubValue = row => {
+    const source = monthSelected ? row?.[COL.MONTHLY_CLUB] : row?.[COL.QUARTER_CLUB];
+    return normalizedSlabValue(source || row?.[COL.SLABS] || row);
+  };
+  animCount('kv_enrolled', distinctCount(data));
+  animCount('kv_maharaja', data.filter(r => clubValue(r) === 'maharaja').length);
+  animCount('kv_raja', data.filter(r => clubValue(r) === 'raja').length);
+  animCount('kv_yuvaraja', data.filter(r => clubValue(r) === 'yuvaraja').length);
+  animCount('kv_noclub', data.filter(r => clubValue(r) === 'no club').length);
+  animCount('kv_total_points', data.reduce((sum, r) => sum + Number(r[COL.TOTAL_POINTS] || 0), 0));
+}
+
+function slabPill(slab) {
+  const s = normalizedSlabValue(slab);
+  if (s === 'maharaja') return `<span class="slab-pill slab-maharaja">Maharaja</span>`;
+  if (s === 'raja') return `<span class="slab-pill slab-raja">Raja</span>`;
+  if (s === 'yuvaraja') return `<span class="slab-pill slab-yuvaraja">Yuvaraja</span>`;
+  return `<span class="slab-pill slab-noclub">No Club</span>`;
+}
+
+function formatMetric(value) {
+  return Number(value || 0).toLocaleString();
+}
+
+function parseSaleValue(value) {
+  const num = Number(String(value ?? '').replace(/,/g, '').trim());
+  return Number.isFinite(num) ? num : 0;
+}
+
+function getTotalSaleValue(row) {
+  const saleKeys = ['Total Sale', 'Total sale', 'TOTAL SALE', 'Total_Sale', 'Sale', 'Sales'];
+  for (const key of saleKeys) {
+    if (Object.prototype.hasOwnProperty.call(row || {}, key)) return parseSaleValue(row[key]);
+  }
+  return 0;
+}
+
+function getMonthLabel(value) {
+  const str = String(value || '').trim();
+  if (!str) return '';
+  let dt = null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    dt = new Date(`${str}T00:00:00`);
+  } else {
+    dt = new Date(`01 ${str}`);
+  }
+  if (Number.isNaN(dt.getTime())) return str;
+  const mon = dt.toLocaleString('en-US', { month: 'short' });
+  const yr = String(dt.getFullYear()).slice(-2);
+  return `${mon} ${yr}`;
+}
+
+function monthSortValue(label) {
+  const raw = String(label || '').trim();
+  let dt = null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    dt = new Date(`${raw}T00:00:00`);
+  } else {
+    dt = new Date(`01 ${raw}`);
+  }
+  if (!Number.isNaN(dt.getTime())) return dt.getTime();
+  return Number.MAX_SAFE_INTEGER;
+}
+
+function getUnbilledRowsAndMonths(sourceRows) {
+  const grouped = new Map();
+  const monthSet = new Set();
+  for (const row of sourceRows || []) {
+    const outletId = String(row?.[COL.OUTLET_ID] ?? '').trim();
+    if (!outletId) continue;
+    const monthLabel = getMonthLabel(row?.Month);
+    if (!monthLabel) continue;
+    monthSet.add(monthLabel);
+    if (!grouped.has(outletId)) {
+      grouped.set(outletId, {
+        soName: row?.SO || '',
+        asm: row?.ASM || '',
+        rsm: row?.RSM || '',
+        dbCode: row?.[COL.DB_CODE] || '',
+        dbName: row?.[COL.DB_NAME] || '',
+        outletId,
+        outletName: row?.[COL.OUTLET_NAME] || '',
+        months: {}
+      });
+    }
+    const current = grouped.get(outletId);
+    if (!current.soName && row?.SO) current.soName = row.SO;
+    if (!current.asm && row?.ASM) current.asm = row.ASM;
+    if (!current.rsm && row?.RSM) current.rsm = row.RSM;
+    if (!current.dbCode && row?.[COL.DB_CODE]) current.dbCode = row[COL.DB_CODE];
+    if (!current.dbName && row?.[COL.DB_NAME]) current.dbName = row[COL.DB_NAME];
+    if (!current.outletName && row?.[COL.OUTLET_NAME]) current.outletName = row[COL.OUTLET_NAME];
+    current.months[monthLabel] = Number(current.months[monthLabel] || 0) + getTotalSaleValue(row);
+  }
+  const months = [...monthSet].sort((a, b) => monthSortValue(a) - monthSortValue(b));
+  const rows = [...grouped.values()];
+  rows.sort((a, b) => {
+    const soCmp = String(a.soName || '').localeCompare(String(b.soName || ''));
+    if (soCmp !== 0) return soCmp;
+    return String(a.outletName || '').localeCompare(String(b.outletName || ''));
+  });
+  return { rows, months };
+}
+
+function getGrowthAchPercent(row) {
+  const qTgt = Number(row?.[COL.Q_TGT] || 0);
+  const qAch = Number(row?.[COL.Q_ACH] || 0);
+  const logicValue = qTgt * 1.4;
+  if (!logicValue || logicValue <= 0) return 0;
+  const percent = (qAch / logicValue) * 100;
+  if (!Number.isFinite(percent)) return 0;
+  return Math.max(0, Math.min(100, percent));
+}
+
+function renderGrowthAchBar(row) {
+  const percent = getGrowthAchPercent(row);
+  return `<div class="ach-progress-wrap">
+    <div class="ach-progress-track"><div class="ach-progress-fill" style="width:${percent.toFixed(2)}%;"></div></div>
+    <span class="ach-progress-label">${percent.toFixed(1)}%</span>
+  </div>`;
+}
+
+function getSortValue(row, key) {
+  if (key === 'ACH_GROWTH') return getGrowthAchPercent(row);
+  if (key === COL.SLABS) return slabRank(row?.[COL.SLABS]);
+  if (key === COL.MONTHLY_CLUB) return slabRank(row?.[COL.MONTHLY_CLUB] || row?.[COL.SLABS]);
+  if (key === COL.QUARTER_CLUB) return slabRank(row?.[COL.QUARTER_CLUB] || row?.[COL.SLABS]);
+  if (key === COL.OUTLET_NAME) return String(row?.[COL.OUTLET_NAME] || '').toLowerCase();
+  if (key === COL.OUTLET_ID) return Number(row?.[COL.OUTLET_ID] || 0);
+  return Number(row?.[key] || 0);
+}
+
+function getSortedRows(rows) {
+  const sorted = [...rows];
+  const key = tableState.sortKey || COL.TOTAL_POINTS;
+  const dir = tableState.sortDir === 'asc' ? 1 : -1;
+  return sorted.sort((a, b) => {
+    const av = getSortValue(a, key);
+    const bv = getSortValue(b, key);
+    if (typeof av === 'string' || typeof bv === 'string') {
+      return String(av).localeCompare(String(bv)) * dir;
+    }
+    return (Number(av) - Number(bv)) * dir;
+  });
+}
+
+function toggleColumnSort(sortKey) {
+  if (tableState.sortKey === sortKey) {
+    tableState.sortDir = tableState.sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    const textColumns = [
+      COL.OUTLET_NAME,
+      'UNBILLED_SO',
+      'UNBILLED_ASM',
+      'UNBILLED_RSM',
+      'UNBILLED_DB_CODE',
+      'UNBILLED_DB_NAME',
+      'UNBILLED_OUTLET_NAME'
+    ];
+    tableState.sortKey = sortKey;
+    tableState.sortDir = textColumns.includes(sortKey) ? 'asc' : 'desc';
+  }
+  tableState.currentPage = 1;
+  renderTable();
+}
+
+function renderSortableHeader(label, sortKey) {
+  const isActive = tableState.sortKey === sortKey;
+  const icon = !isActive ? '↕' : (tableState.sortDir === 'asc' ? '↑' : '↓');
+  const activeClass = isActive ? 'active' : '';
+  return `<th><button class="th-sort-btn" type="button" onclick="toggleColumnSort('${sortKey}')">${label}<span class="th-sort-icon ${activeClass}">${icon}</span></button></th>`;
+}
+
+function getExportColumns(rows) {
+  const keys = new Set();
+  rows.forEach(row => Object.keys(row || {}).forEach(key => keys.add(key)));
+  return [...keys];
+}
+
+function getUnbilledModeRowsForRender(sourceRows = searchData) {
+  const unbilled = getUnbilledRowsAndMonths(sourceRows);
+  const rowFlags = new Map();
+  for (const row of unbilled.rows) {
+    const hasBilled = unbilled.months.some(month => Number(row.months?.[month] || 0) > 0);
+    rowFlags.set(row.outletId, hasBilled);
+  }
+  const rowsByType = unbilled.rows.filter(row => {
+    const hasBilled = rowFlags.get(row.outletId);
+    if (tableState.unbilledType === 'billed') return Boolean(hasBilled);
+    if (tableState.unbilledType === 'unbilled') return !hasBilled;
+    return true;
+  });
+  const sortedRows = [...rowsByType].sort((a, b) => {
+    const dir = tableState.sortDir === 'asc' ? 1 : -1;
+    const key = String(tableState.sortKey || 'UNBILLED_SO');
+    if (key.startsWith('UNBILLED_MONTH__')) {
+      const monthKey = key.replace('UNBILLED_MONTH__', '');
+      const av = Number(a.months?.[monthKey] || 0);
+      const bv = Number(b.months?.[monthKey] || 0);
+      return (av - bv) * dir;
+    }
+    const keyMap = {
+      UNBILLED_SO: 'soName',
+      UNBILLED_ASM: 'asm',
+      UNBILLED_RSM: 'rsm',
+      UNBILLED_DB_CODE: 'dbCode',
+      UNBILLED_DB_NAME: 'dbName',
+      UNBILLED_OUTLET_ID: 'outletId',
+      UNBILLED_OUTLET_NAME: 'outletName'
+    };
+    const prop = keyMap[key] || 'soName';
+    if (key === 'UNBILLED_OUTLET_ID') {
+      return (Number(a[prop] || 0) - Number(b[prop] || 0)) * dir;
+    }
+    return String(a[prop] || '').localeCompare(String(b[prop] || '')) * dir;
+  });
+  return { rows: sortedRows, months: unbilled.months };
+}
+
+function getCurrentRows() {
+  if (tableState.mode === 'unbilled') {
+    const data = getUnbilledModeRowsForRender(searchData);
+    return data.rows.map(r => {
+      const flat = {
+        'SO Name': r.soName || '',
+        ASM: r.asm || '',
+        RSM: r.rsm || '',
+        'DB Code': r.dbCode || '',
+        'DB Name': r.dbName || '',
+        'Outlet ID': r.outletId || '',
+        'Outlet Name': r.outletName || ''
+      };
+      data.months.forEach(month => {
+        flat[month] = Number(r.months?.[month] || 0);
+      });
+      return flat;
+    });
+  }
+  return getSortedRows(aggregateRowsByOutletId(searchData));
+}
+
+function getPaginationMeta(totalRows) {
+  if (!tableState.isExpanded) {
+    const end = Math.min(totalRows, INITIAL_VISIBLE_ROWS);
+    return {
+      totalRows,
+      start: 0,
+      end,
+      totalPages: 1,
+      currentPage: 1,
+      showLoadMore: totalRows > INITIAL_VISIBLE_ROWS,
+      showPager: false
+    };
+  }
+  const totalPages = Math.max(1, Math.ceil(totalRows / PAGED_VISIBLE_ROWS));
+  const currentPage = Math.min(Math.max(1, tableState.currentPage), totalPages);
+  tableState.currentPage = currentPage;
+  const start = (currentPage - 1) * PAGED_VISIBLE_ROWS;
+  const end = Math.min(totalRows, start + PAGED_VISIBLE_ROWS);
+  return {
+    totalRows,
+    start,
+    end,
+    totalPages,
+    currentPage,
+    showLoadMore: false,
+    showPager: totalPages > 1
+  };
+}
+
+function getVisibleRows(rows, paginationMeta) {
+  return rows.slice(paginationMeta.start, paginationMeta.end);
+}
+
+function loadMoreRows() {
+  tableState.isExpanded = true;
+  tableState.currentPage = 1;
+  renderTable();
+}
+
+function goToPage(page) {
+  tableState.currentPage = Number(page) || 1;
+  renderTable();
+}
+
+function getPaginationTokens(totalPages, currentPage) {
+  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  const pages = new Set([1, totalPages]);
+  if (currentPage <= 3) {
+    [2, 3, 4].forEach(page => {
+      if (page < totalPages) pages.add(page);
+    });
+  } else if (currentPage >= totalPages - 2) {
+    [totalPages - 3, totalPages - 2, totalPages - 1].forEach(page => {
+      if (page > 1) pages.add(page);
+    });
+  } else {
+    [currentPage - 1, currentPage, currentPage + 1].forEach(page => pages.add(page));
+  }
+  const sortedPages = [...pages].sort((a, b) => a - b);
+  const tokens = [];
+  for (let idx = 0; idx < sortedPages.length; idx += 1) {
+    const page = sortedPages[idx];
+    const prev = sortedPages[idx - 1];
+    if (idx > 0 && page - prev > 1) tokens.push('...');
+    tokens.push(page);
+  }
+  return tokens;
+}
+
+function renderTableControls(meta) {
+  if (!meta.totalRows) return '';
+  const info = `Rows ${meta.start + 1}-${meta.end} of ${meta.totalRows.toLocaleString()}`;
+  if (meta.showLoadMore) {
+    return `<div class="pagination">
+      <div class="pg-info">${info}</div>
+      <div class="pg-btns"><button class="pg-btn pg-action" type="button" onclick="loadMoreRows()">Load more (100)</button></div>
+    </div>`;
+  }
+  if (!meta.showPager) {
+    return `<div class="pagination"><div class="pg-info">${info}</div></div>`;
+  }
+  const prevPage = Math.max(1, meta.currentPage - 1);
+  const nextPage = Math.min(meta.totalPages, meta.currentPage + 1);
+  const pageButtons = getPaginationTokens(meta.totalPages, meta.currentPage).map(token => {
+    if (token === '...') return `<span class="pg-gap">...</span>`;
+    const active = token === meta.currentPage ? 'active' : '';
+    return `<button class="pg-btn ${active}" type="button" onclick="goToPage(${token})">${token}</button>`;
+  }).join('');
+  return `<div class="pagination">
+    <div class="pg-info">${info}</div>
+    <div class="pg-btns">
+      <button class="pg-btn pg-action" type="button" onclick="goToPage(${prevPage})" ${meta.currentPage === 1 ? 'disabled' : ''}>Prev</button>
+      ${pageButtons}
+      <button class="pg-btn pg-action" type="button" onclick="goToPage(${meta.totalPages})">Last</button>
+      <button class="pg-btn pg-action" type="button" onclick="goToPage(${nextPage})" ${meta.currentPage === meta.totalPages ? 'disabled' : ''}>Next</button>
+    </div>
+  </div>`;
+}
+
+function loadImageAsDataUrl(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || img.width;
+      canvas.height = img.naturalHeight || img.height;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => reject(new Error('Logo failed to load.'));
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.src = src;
+  });
+}
+
+async function getExportLogos() {
+  const [pragathiLogo, levistaLogo] = await Promise.all([
+    Promise.race([loadImageAsDataUrl('pragathi_club.png'), new Promise(resolve => setTimeout(() => resolve(null), 1800))]),
+    Promise.race([loadImageAsDataUrl('Logo.png'), new Promise(resolve => setTimeout(() => resolve(null), 1800))])
+  ]);
+  return { pragathiLogo, levistaLogo };
+}
+
+function triggerBlobDownload(blob, filename) {
+  if (window.saveAs) {
+    window.saveAs(blob, filename);
+    return;
+  }
+  const nav = window.navigator;
+  if (nav && typeof nav.msSaveOrOpenBlob === 'function') {
+    nav.msSaveOrOpenBlob(blob, filename);
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function openExportPrompt() {
+  const subtitle = document.getElementById('exportSubtitle');
+  if (subtitle) subtitle.textContent = 'Choose the file format for the current outlet list.';
+  document.getElementById('exportModal')?.classList.add('show');
+}
+
+function closeExportPrompt(event) {
+  if (event && event.target && event.target.id !== 'exportModal') return;
+  document.getElementById('exportModal')?.classList.remove('show');
+}
+
+function serializeRowForRedeem(row) {
+  return encodeURIComponent(JSON.stringify({
+    outletId: row[COL.OUTLET_ID] || '',
+    outletName: row[COL.OUTLET_NAME] || '',
+    totalPoints: Number(row[COL.TOTAL_POINTS] || 0),
+    dbCode: row[COL.DB_CODE] || '',
+    dbName: row[COL.DB_NAME] || '',
+    so: row.SO || '',
+    RSM: row.RSM || '',
+    ASM: row.ASM || '',
+    Subzone: row.Subzone || ''
+  }));
+}
+
+function openRedeemCatalog(row) {
+  if (!canRedeem()) {
+    window.alert('Redeem access is disabled for your login.');
+    return;
+  }
+  const params = new URLSearchParams({
+    outletId: String(row?.outletId || ''),
+    outletName: String(row?.outletName || ''),
+    totalPoints: String(Number(row?.totalPoints || 0)),
+    dbCode: String(row?.dbCode || ''),
+    dbName: String(row?.dbName || ''),
+    so: String(row?.so || ''),
+    rsm: String(row?.RSM || ''),
+    asm: String(row?.ASM || ''),
+    subzone: String(row?.Subzone || '')
+  });
+  window.location.href = `redeem.html?${params.toString()}`;
+}
+
+async function downloadCurrentData(format = 'excel') {
+  const rows = getCurrentRows();
+  if (!rows.length) return;
+  closeExportPrompt();
+  try {
+    if (format === 'pdf') {
+      await downloadPdf(rows);
+      return;
+    }
+    await downloadExcel(rows);
+  } catch (error) {
+    window.alert(error?.message || 'Unable to download the file.');
+  }
+}
+
+async function downloadExcel(rows) {
+  const cols = getExportColumns(rows);
+  const generatedOn = new Date().toLocaleString();
+  let pragathiLogo = null;
+  let levistaLogo = null;
+  try {
+    ({ pragathiLogo, levistaLogo } = await getExportLogos());
+  } catch (error) {
+    pragathiLogo = null;
+    levistaLogo = null;
+  }
+
+  if (window.ExcelJS) {
+    try {
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Pragathi');
+      const lastColIndex = Math.max(cols.length, 8);
+      const lastColLetter = XLSX.utils.encode_col(lastColIndex - 1);
+
+      worksheet.mergeCells(`C1:${lastColLetter}1`);
+      worksheet.mergeCells(`C2:${lastColLetter}2`);
+      worksheet.getCell('C1').value = 'PRAGATHI OUTLETS REPORT';
+      worksheet.getCell('C1').font = { bold: true, size: 18, color: { argb: '0F4C81' } };
+      worksheet.getCell('C2').value = `Generated on: ${generatedOn}`;
+      worksheet.getCell('C2').font = { size: 10, color: { argb: '66758A' } };
+
+      if (pragathiLogo) {
+        const pragathiImageId = workbook.addImage({ base64: pragathiLogo, extension: 'png' });
+        worksheet.addImage(pragathiImageId, { tl: { col: 0, row: 0 }, ext: { width: 120, height: 52 } });
+      }
+      if (levistaLogo) {
+        const levistaImageId = workbook.addImage({ base64: levistaLogo, extension: 'png' });
+        worksheet.addImage(levistaImageId, { tl: { col: 1, row: 0.15 }, ext: { width: 92, height: 42 } });
+      }
+
+      const headerRowIndex = 5;
+      const headerRow = worksheet.getRow(headerRowIndex);
+      cols.forEach((col, idx) => {
+        const cell = headerRow.getCell(idx + 1);
+        cell.value = String(col);
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '2F5D8A' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'left' };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'C9D5E2' } },
+          left: { style: 'thin', color: { argb: 'C9D5E2' } },
+          bottom: { style: 'thin', color: { argb: 'C9D5E2' } },
+          right: { style: 'thin', color: { argb: 'C9D5E2' } }
+        };
+      });
+      headerRow.height = 22;
+
+      rows.forEach((row, rowIdx) => {
+        const excelRow = worksheet.getRow(headerRowIndex + 1 + rowIdx);
+        cols.forEach((col, colIdx) => {
+          const cell = excelRow.getCell(colIdx + 1);
+          cell.value = row[col] ?? '';
+          cell.font = { size: 10, color: { argb: '1E2E42' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'D4DFEB' } },
+            left: { style: 'thin', color: { argb: 'D4DFEB' } },
+            bottom: { style: 'thin', color: { argb: 'D4DFEB' } },
+            right: { style: 'thin', color: { argb: 'D4DFEB' } }
+          };
+          if (rowIdx % 2 === 1) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'F9FCFF' } };
+          }
+        });
+      });
+
+      worksheet.columns = cols.map(col => ({
+        key: col,
+        width: Math.min(
+          28,
+          Math.max(
+            String(col).length + 4,
+            ...rows.map(row => String(row[col] ?? '').length + 2)
+          )
+        )
+      }));
+      worksheet.views = [{ state: 'frozen', ySplit: headerRowIndex }];
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      triggerBlobDownload(blob, 'Pragathi_Outlets.xlsx');
+      return;
+    } catch (error) {
+      // Fall back to the existing XLSX exporter if the rich workbook path fails.
+    }
+  }
+
+  const exportRows = rows.map(row => Object.fromEntries(cols.map(col => [col, row[col] ?? ''])));
+  const worksheet = XLSX.utils.json_to_sheet(exportRows);
+  worksheet['!cols'] = cols.map(col => ({
+    wch: Math.max(String(col).length + 4, ...exportRows.map(row => String(row[col] ?? '').length + 2))
+  }));
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Pragathi');
+  XLSX.writeFile(workbook, 'Pragathi_Outlets.xlsx');
+}
+
+async function downloadPdf(rows) {
+  const cols = getExportColumns(rows);
+  const body = rows.map(row => cols.map(col => row[col] ?? ''));
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const generatedOn = new Date().toLocaleString();
+  let pragathiLogo = null;
+  let levistaLogo = null;
+  try {
+    ({ pragathiLogo, levistaLogo } = await getExportLogos());
+  } catch (err) {
+    pragathiLogo = null;
+    levistaLogo = null;
+  }
+  doc.autoTable({
+    head: [cols],
+    body,
+    startY: 78,
+    theme: 'grid',
+    styles: {
+      fontSize: 6,
+      cellPadding: 3,
+      overflow: 'linebreak',
+      lineColor: [201, 213, 226],
+      lineWidth: 0.4,
+      textColor: [30, 46, 66]
+    },
+    headStyles: {
+      fillColor: [47, 93, 138],
+      textColor: [255, 255, 255],
+      lineColor: [161, 177, 194],
+      lineWidth: 0.55,
+      fontStyle: 'bold'
+    },
+    bodyStyles: {
+      lineColor: [212, 223, 235],
+      lineWidth: 0.35
+    },
+    alternateRowStyles: { fillColor: [249, 252, 255] },
+    margin: { top: 78, left: 20, right: 20, bottom: 24 },
+    didDrawPage: () => {
+      doc.setFontSize(18);
+      doc.setTextColor(214, 170, 34);
+      doc.text('PRAGATHI', 20, 32);
+      doc.setFontSize(8);
+      doc.setTextColor(111, 126, 146);
+      doc.text(`Generated on: ${generatedOn}`, 20, 45);
+      doc.setDrawColor(212, 223, 235);
+      doc.setLineWidth(0.8);
+      doc.line(20, 60, pageWidth - 20, 60);
+      if (pragathiLogo) doc.addImage(pragathiLogo, 'PNG', pageWidth - 180, 10, 88, 34);
+      if (levistaLogo) doc.addImage(levistaLogo, 'PNG', pageWidth - 88, 12, 62, 30);
+    }
+  });
+  doc.save('Pragathi_Outlets.pdf');
+}
+
+function renderRedeemAction(row) {
+  if (!canRedeem()) {
+    return `<button class="redeem-table-btn" type="button" disabled>Disabled</button>`;
+  }
+  return `<button class="redeem-table-btn" type="button" onclick='openRedeemCatalog(JSON.parse(decodeURIComponent("${serializeRowForRedeem(row)}")))'>Redeem Points</button>`;
+}
+
+function renderOutletCards(rows) {
+  if (!rows.length) return `<div class="empty-state">No outlets match your filters.</div>`;
+  return `<div class="outlet-grid">${rows.map(r => {
+    const growthRaw = Number(r[COL.GROWTH_POINTS] ?? r['Growth %'] ?? 0);
+    const growthDisplay = Number.isFinite(growthRaw) ? growthRaw.toLocaleString() : '0';
+    return `
+      <div class="outlet-card">
+        <div class="outlet-card-head">
+          <div>
+            <div class="outlet-card-name">${escapeHtml(r[COL.OUTLET_NAME] || '—')}</div>
+            <div class="outlet-card-id">${escapeHtml(String(r[COL.OUTLET_ID] || '—'))}</div>
+          </div>
+          <div>${slabPill(r[COL.SLABS])}</div>
+        </div>
+        <div class="metric-grid">
+          <div class="metric-box base"><div class="metric-label">Base Point</div><div class="metric-value">${formatMetric(r[COL.BASE_POINT])}</div></div>
+          <div class="metric-box focus"><div class="metric-label">Focus Brand Points</div><div class="metric-value">${formatMetric(r[COL.FOCUS_BRAND_POINTS])}</div></div>
+          <div class="metric-box growth"><div class="metric-label">Growth Points</div><div class="metric-value">${growthDisplay}</div></div>
+          <div class="metric-box total"><div class="metric-label">Total Points</div><div class="metric-value">${formatMetric(r[COL.TOTAL_POINTS])}</div></div>
+        </div>
+        <div style="margin-top:12px;">${renderRedeemAction(r)}</div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+function renderOutletTable(rows) {
+  if (!rows.length) return `<div class="empty-state">No outlets match your filters.</div>`;
+  return `<div class="outlet-table-wrap"><table class="outlet-table"><thead><tr>
+    ${renderSortableHeader('Outlet ID', COL.OUTLET_ID)}
+    ${renderSortableHeader('Outlet Name', COL.OUTLET_NAME)}
+    ${renderSortableHeader('Quarter Club', COL.QUARTER_CLUB)}
+    ${renderSortableHeader('LYSQ', COL.LYSQ)}
+    ${renderSortableHeader('Q Ach', COL.Q_ACH)}
+    ${renderSortableHeader('Ach for Growth Points', 'ACH_GROWTH')}
+    ${renderSortableHeader('Base Point', COL.BASE_POINT)}
+    ${renderSortableHeader('Focus Brand Points', COL.FOCUS_BRAND_POINTS)}
+    ${renderSortableHeader('Growth Points', COL.GROWTH_POINTS)}
+    ${renderSortableHeader('Total Points', COL.TOTAL_POINTS)}
+    <th>Redeem Points</th>
+  </tr></thead><tbody>${rows.map(r => {
+    const growthRaw = Number(r[COL.GROWTH_POINTS] ?? r['Growth %'] ?? 0);
+    const growthDisplay = Number.isFinite(growthRaw) ? growthRaw.toLocaleString() : '0';
+    return `<tr>
+      <td>${escapeHtml(String(r[COL.OUTLET_ID] || '—'))}</td>
+      <td class="outlet-name-cell">${escapeHtml(r[COL.OUTLET_NAME] || '—')}</td>
+      <td>${slabPill(r[COL.QUARTER_CLUB] || r[COL.SLABS])}</td>
+      <td>${formatMetric(r[COL.LYSQ])}</td>
+      <td>${formatMetric(r[COL.Q_ACH])}</td>
+      <td>${renderGrowthAchBar(r)}</td>
+      <td>${formatMetric(r[COL.BASE_POINT])}</td>
+      <td>${formatMetric(r[COL.FOCUS_BRAND_POINTS])}</td>
+      <td>${growthDisplay}</td>
+      <td><span class="pts-val">${formatMetric(r[COL.TOTAL_POINTS])}</span></td>
+      <td>${renderRedeemAction(r)}</td>
+    </tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+
+function renderUnbilledOutletTable(rows, months) {
+  if (!rows.length) return `<div class="empty-state">No outlets match your filters.</div>`;
+  const renderUnbilledHeader = (label, key) => {
+    const isActive = tableState.sortKey === key;
+    const icon = !isActive ? '↕' : (tableState.sortDir === 'asc' ? '↑' : '↓');
+    const activeClass = isActive ? 'active' : '';
+    return `<th><button class="th-sort-btn" type="button" onclick="toggleColumnSort('${key}')">${label}<span class="th-sort-icon ${activeClass}">${icon}</span></button></th>`;
+  };
+  return `<div class="outlet-table-wrap"><table class="outlet-table"><thead><tr>
+    ${renderUnbilledHeader('SO Name', 'UNBILLED_SO')}
+    ${renderUnbilledHeader('ASM', 'UNBILLED_ASM')}
+    ${renderUnbilledHeader('RSM', 'UNBILLED_RSM')}
+    ${renderUnbilledHeader('DB Code', 'UNBILLED_DB_CODE')}
+    ${renderUnbilledHeader('DB Name', 'UNBILLED_DB_NAME')}
+    ${renderUnbilledHeader('Outlet ID', 'UNBILLED_OUTLET_ID')}
+    ${renderUnbilledHeader('Outlet Name', 'UNBILLED_OUTLET_NAME')}
+    ${months.map(month => renderUnbilledHeader(escapeHtml(month), `UNBILLED_MONTH__${month}`)).join('')}
+  </tr></thead><tbody>${rows.map(r => `<tr>
+      <td>${escapeHtml(String(r.soName || '—'))}</td>
+      <td>${escapeHtml(String(r.asm || '—'))}</td>
+      <td>${escapeHtml(String(r.rsm || '—'))}</td>
+      <td>${escapeHtml(String(r.dbCode || '—'))}</td>
+      <td>${escapeHtml(String(r.dbName || '—'))}</td>
+      <td>${escapeHtml(String(r.outletId || '—'))}</td>
+      <td class="outlet-name-cell">${escapeHtml(String(r.outletName || '—'))}</td>
+      ${months.map(month => {
+        const value = Number(r.months?.[month] || 0);
+        const css = value > 0 ? 'sale-positive' : 'sale-zero';
+        return `<td class="sale-cell ${css}">${value.toLocaleString()}</td>`;
+      }).join('')}
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+function toggleUnbilledView() {
+  tableState.mode = tableState.mode === 'unbilled' ? 'default' : 'unbilled';
+  tableState.isExpanded = false;
+  tableState.currentPage = 1;
+  tableState.sortKey = tableState.mode === 'unbilled' ? 'UNBILLED_SO' : COL.TOTAL_POINTS;
+  tableState.sortDir = 'asc';
+  if (tableState.mode !== 'unbilled') tableState.unbilledType = 'all';
+  const typeSel = document.getElementById('unbilledTypeFilter');
+  if (typeSel) typeSel.value = tableState.unbilledType;
+  const btn = document.getElementById('unbilledToggleBtn');
+  if (btn) btn.classList.toggle('active', tableState.mode === 'unbilled');
+  renderTable();
+}
+
+function handleUnbilledTypeChange(value) {
+  tableState.unbilledType = String(value || 'all');
+  tableState.currentPage = 1;
+  renderTable();
+}
+
+function updateUnbilledPills(summary) {
+  const totalEl = document.getElementById('unbilledTotalPill');
+  const zeroEl = document.getElementById('unbilledZeroPill');
+  const billedEl = document.getElementById('unbilledBilledPill');
+  const typeEl = document.getElementById('unbilledTypeFilter');
+  const show = tableState.mode === 'unbilled';
+  [totalEl, zeroEl, billedEl].forEach(el => el?.classList.toggle('show', show));
+  typeEl?.classList.toggle('show', show);
+  if (!show) return;
+  totalEl.textContent = `Total Outlets: ${Number(summary.total || 0).toLocaleString()}`;
+  zeroEl.textContent = `Unbilled Outlets: ${Number(summary.unbilled || 0).toLocaleString()}`;
+  billedEl.textContent = `Billed Outlets: ${Number(summary.billed || 0).toLocaleString()}`;
+}
+
+function renderTable() {
+  if (tableState.mode === 'unbilled') {
+    const unbilled = getUnbilledRowsAndMonths(searchData);
+    const summary = { total: unbilled.rows.length, unbilled: 0, billed: 0 };
+    for (const row of unbilled.rows) {
+      const hasBilled = unbilled.months.some(month => Number(row.months?.[month] || 0) > 0);
+      if (hasBilled) summary.billed += 1;
+      else summary.unbilled += 1;
+    }
+    const unbilledModeData = getUnbilledModeRowsForRender();
+    const sortedUnbilledRows = unbilledModeData.rows;
+    const paginationMeta = getPaginationMeta(sortedUnbilledRows.length);
+    const visibleRows = getVisibleRows(sortedUnbilledRows, paginationMeta);
+    const infoText = tableState.isExpanded
+      ? `Showing ${paginationMeta.start + 1}-${paginationMeta.end} of ${sortedUnbilledRows.length.toLocaleString()} outlet${sortedUnbilledRows.length !== 1 ? 's' : ''}`
+      : `Showing top ${visibleRows.length.toLocaleString()} of ${sortedUnbilledRows.length.toLocaleString()} outlet${sortedUnbilledRows.length !== 1 ? 's' : ''}`;
+    document.getElementById('top10Info').textContent = infoText;
+    document.getElementById('top10Count').textContent = `${visibleRows.length.toLocaleString()} outlets`;
+    updateUnbilledPills(summary);
+    document.getElementById('top10Area').innerHTML = `${renderUnbilledOutletTable(visibleRows, unbilled.months)}${renderTableControls(paginationMeta)}`;
+    return;
+  }
+
+  updateUnbilledPills({ total: 0, unbilled: 0, billed: 0 });
+  const sorted = getSortedRows(aggregateRowsByOutletId(searchData));
+  const paginationMeta = getPaginationMeta(sorted.length);
+  const visibleRows = getVisibleRows(sorted, paginationMeta);
+  const infoText = tableState.isExpanded
+    ? `Showing ${paginationMeta.start + 1}-${paginationMeta.end} of ${sorted.length.toLocaleString()} outlet${sorted.length !== 1 ? 's' : ''}`
+    : `Showing top ${visibleRows.length.toLocaleString()} of ${sorted.length.toLocaleString()} outlet${sorted.length !== 1 ? 's' : ''}`;
+  document.getElementById('top10Info').textContent = infoText;
+  document.getElementById('top10Count').textContent = `${visibleRows.length.toLocaleString()} outlets`;
+  document.getElementById('top10Area').innerHTML = `${renderOutletTable(visibleRows)}${renderTableControls(paginationMeta)}`;
+}
+
+async function loadAccessDetails() {
+  const { data, error } = await sb.from(ACCESS_TABLE).select('*').order('id', { ascending: true });
+  if (error) throw error;
+  appState.accessRows = data || [];
+  const body = document.getElementById('settingsTableBody');
+  if (!appState.accessRows.length) {
+    body.innerHTML = '<tr><td colspan="8">No access rows found.</td></tr>';
+    return;
+  }
+  body.innerHTML = appState.accessRows.map(row => `
+    <tr>
+      <td>${escapeHtml(row.email || '')}</td>
+      <td>${escapeHtml(row.role || '')}</td>
+      <td>${escapeHtml(row.rsm || '')}</td>
+      <td>${escapeHtml(row.asm || '')}</td>
+      <td>${escapeHtml(row.subzone || '')}</td>
+      <td><input class="settings-check" type="checkbox" data-id="${row.id}" data-field="can_redeem" ${row.can_redeem ? 'checked' : ''}></td>
+      <td><input class="settings-check" type="checkbox" data-id="${row.id}" data-field="can_submit_redemption" ${row.can_submit_redemption ? 'checked' : ''}></td>
+      <td><input class="settings-check" type="checkbox" data-id="${row.id}" data-field="is_active" ${row.is_active ? 'checked' : ''}></td>
+    </tr>
+  `).join('');
+}
+
+async function openSettingsModal() {
+  if (appState.access?.role !== 'admin') {
+    window.alert('Only admin can view Access Details.');
+    return;
+  }
+  document.getElementById('settingsModal').classList.add('show');
+  document.getElementById('settingsStatus').textContent = 'Loading access details...';
+  try {
+    await loadAccessDetails();
+    document.getElementById('settingsStatus').textContent = 'Access details loaded.';
+  } catch (error) {
+    document.getElementById('settingsStatus').textContent = error.message || 'Failed to load access details.';
+  }
+}
+
+function closeSettingsModal(event) {
+  if (event && event.target && event.target.id !== 'settingsModal') return;
+  document.getElementById('settingsModal').classList.remove('show');
+}
+
+async function saveAccessDetails() {
+  if (appState.access?.role !== 'admin') return;
+  const body = document.getElementById('settingsTableBody');
+  const updates = appState.accessRows.map(row => {
+    const readCheck = field => body.querySelector(`input[data-id="${row.id}"][data-field="${field}"]`)?.checked ?? false;
+    return {
+      id: row.id,
+      can_redeem: readCheck('can_redeem'),
+      can_submit_redemption: readCheck('can_submit_redemption'),
+      is_active: readCheck('is_active')
+    };
+  });
+  document.getElementById('settingsStatus').textContent = 'Saving access changes...';
+  for (const update of updates) {
+    const { error } = await sb.from(ACCESS_TABLE).update({
+      can_redeem: update.can_redeem,
+      can_submit_redemption: update.can_submit_redemption,
+      is_active: update.is_active
+    }).eq('id', update.id);
+    if (error) {
+      document.getElementById('settingsStatus').textContent = error.message || 'Failed to save access changes.';
+      return;
+    }
+  }
+  document.getElementById('settingsStatus').textContent = 'Access details updated successfully.';
+  await loadAccessDetails();
+}
+
+async function bootstrapAfterLogin() {
+  try {
+    if (!appState.session?.user?.email) {
+      showAuthModal('Sign in to continue.');
+      return;
+    }
+    appState.access = await loadUserAccess(appState.session.user.email);
+    updateSessionUi();
+    hideAuthModal();
+    await fetchAll();
+  } catch (error) {
+    showAuthModal(error.message || 'Unable to load access settings.');
+  }
+}
+
+async function initDashboard() {
+  if (!sb) {
+    showAuthModal('Supabase client failed to load.');
+    return;
+  }
+  document.addEventListener('click', event => {
+    const searchWrap = document.querySelector('.section-search-wrap');
+    if (searchWrap && !searchWrap.contains(event.target)) hideSuggestions();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeExportPrompt();
+  });
+  sb.auth.onAuthStateChange((_event, session) => {
+    appState.session = session;
+  });
+  const { data: { session } } = await sb.auth.getSession();
+  appState.session = session;
+  appState.authReady = true;
+  if (!session) {
+    updateSessionUi();
+    showAuthModal('Sign in with your login credentials.');
+    return;
+  }
+  await bootstrapAfterLogin();
+}
+
+window.addEventListener('DOMContentLoaded', initDashboard);
+</script>
+</body>
+</html>

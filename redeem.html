@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pragathi Reward Catalogue</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#eef3f8;
+  --surface:#ffffff;
+  --surface-alt:#f7f9fc;
+  --text:#142033;
+  --muted:#66758a;
+  --primary:#0f4c81;
+  --primary-dark:#0a3a63;
+  --primary-soft:#e9f2fb;
+  --accent:#d9861c;
+  --success:#12805c;
+  --success-soft:#ebf8f3;
+  --border:#d9e2ec;
+  --shadow:0 18px 40px rgba(16, 42, 67, .08);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+  background:linear-gradient(180deg,#f7fbff 0%,#eef3f8 100%);
+  color:var(--text);
+  min-height:100vh;
+}
+.page{
+  width:min(1400px,100%);
+  margin:0 auto;
+  padding:28px 22px 36px;
+}
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+  flex-wrap:wrap;
+  margin-bottom:24px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.brand img{
+  height:58px;
+  width:auto;
+  display:block;
+}
+.page-title{
+  font-size:32px;
+  font-weight:800;
+  color:var(--text);
+}
+.back-btn{
+  border:none;
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  color:#fff;
+  border-radius:12px;
+  padding:13px 18px;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:0 12px 24px rgba(15,76,129,.18);
+}
+.summary{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:16px;
+  margin-bottom:24px;
+}
+.summary-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:18px 20px;
+  box-shadow:var(--shadow);
+}
+.summary-label{
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.9px;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.summary-value{
+  margin-top:10px;
+  font-size:28px;
+  font-weight:800;
+  color:var(--text);
+}
+.summary-note{
+  margin-top:6px;
+  font-size:12px;
+  color:var(--muted);
+}
+.layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.7fr) minmax(320px,.9fr);
+  gap:24px;
+  align-items:start;
+}
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:22px;
+  box-shadow:var(--shadow);
+}
+.panel-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:14px;
+  padding:22px 22px 18px;
+  border-bottom:1px solid var(--border);
+}
+.panel-title{
+  font-size:22px;
+  font-weight:800;
+  color:var(--text);
+}
+.reward-count{
+  background:var(--primary-soft);
+  color:var(--primary);
+  border-radius:999px;
+  padding:10px 14px;
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.catalog-table{
+  width:100%;
+  border-collapse:collapse;
+}
+.catalog-table thead th{
+  background:var(--surface-alt);
+  padding:14px 16px;
+  text-align:left;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+  color:var(--muted);
+  border-bottom:1px solid var(--border);
+}
+.catalog-table tbody td{
+  padding:16px;
+  border-bottom:1px solid #e7edf4;
+  vertical-align:middle;
+}
+.catalog-table tbody tr:last-child td{
+  border-bottom:none;
+}
+.catalog-table tbody tr:hover{
+  background:#fbfdff;
+}
+.reward-media{
+  width:88px;
+}
+.thumb{
+  width:72px;
+  height:72px;
+  border-radius:16px;
+  border:1px solid var(--border);
+  background:linear-gradient(135deg,#ffffff 0%,#f2f6fa 100%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px;
+  overflow:hidden;
+}
+.thumb img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+  display:block;
+}
+.reward-name{
+  font-size:15px;
+  font-weight:800;
+  color:var(--text);
+  line-height:1.3;
+}
+.reward-meta{
+  margin-top:5px;
+  font-size:12px;
+  color:var(--muted);
+}
+.points-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:96px;
+  background:var(--primary-soft);
+  color:var(--primary);
+  border-radius:999px;
+  padding:10px 12px;
+  font-size:13px;
+  font-weight:800;
+}
+.status-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:999px;
+  padding:9px 12px;
+  font-size:12px;
+  font-weight:700;
+}
+.status-pill.ready{
+  background:#eef7ff;
+  color:var(--primary);
+}
+.status-pill.selected{
+  background:var(--success-soft);
+  color:var(--success);
+}
+.action-btn{
+  border:none;
+  border-radius:12px;
+  padding:11px 14px;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+  min-width:110px;
+  transition:transform .15s ease,filter .15s ease,opacity .15s ease;
+}
+.action-btn:hover{
+  transform:translateY(-1px);
+  filter:brightness(.98);
+}
+.action-btn.add{
+  background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);
+  color:#fff;
+}
+.action-btn.remove{
+  background:#eef5fb;
+  color:var(--primary);
+  border:1px solid #cfe0f1;
+}
+.action-btn:disabled{
+  cursor:not-allowed;
+  opacity:.55;
+  transform:none;
+}
+.cart-panel{
+  position:sticky;
+  top:22px;
+  padding-bottom:18px;
+}
+.cart-body{
+  padding:18px 18px 0;
+}
+.balance-card{
+  background:linear-gradient(135deg,#10395f 0%,#0f4c81 100%);
+  color:#fff;
+  border-radius:18px;
+  padding:18px;
+}
+.balance-label{
+  font-size:11px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  opacity:.8;
+  font-weight:700;
+}
+.balance-value{
+  margin-top:10px;
+  font-size:34px;
+  font-weight:800;
+}
+.balance-sub{
+  margin-top:8px;
+  font-size:13px;
+  opacity:.88;
+}
+.cart-list{
+  margin-top:18px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  max-height:420px;
+  overflow:auto;
+  padding-right:4px;
+}
+.cart-item{
+  border:1px solid var(--border);
+  background:var(--surface-alt);
+  border-radius:16px;
+  padding:14px;
+  display:grid;
+  grid-template-columns:52px minmax(0,1fr);
+  gap:12px;
+}
+.cart-thumb{
+  width:52px;
+  height:52px;
+  border-radius:12px;
+  background:#fff;
+  border:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:6px;
+  overflow:hidden;
+}
+.cart-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
+}
+.cart-name{
+  font-size:14px;
+  font-weight:800;
+  line-height:1.25;
+}
+.cart-points{
+  margin-top:4px;
+  font-size:12px;
+  color:var(--muted);
+}
+.qty-row{
+  margin-top:10px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.qty-box{
+  display:inline-flex;
+  align-items:center;
+  border:1px solid var(--border);
+  border-radius:999px;
+  overflow:hidden;
+  background:#fff;
+}
+.qty-btn{
+  width:30px;
+  height:30px;
+  border:none;
+  background:#edf4fb;
+  color:var(--primary);
+  font-size:16px;
+  font-weight:800;
+  cursor:pointer;
+}
+.qty-value{
+  min-width:38px;
+  text-align:center;
+  font-size:13px;
+  font-weight:800;
+  color:var(--text);
+}
+.cart-remove{
+  border:none;
+  background:transparent;
+  color:#b54747;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  padding:0;
+}
+.cart-empty{
+  border:1px dashed var(--border);
+  border-radius:16px;
+  padding:22px 16px;
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+  background:#fbfcfe;
+}
+.cart-total{
+  margin-top:18px;
+  border-top:1px solid var(--border);
+  padding-top:16px;
+  display:grid;
+  gap:12px;
+}
+.cart-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  font-size:14px;
+}
+.cart-row strong{
+  font-size:16px;
+}
+.submit-btn{
+  width:100%;
+  margin-top:18px;
+  border:none;
+  border-radius:14px;
+  padding:14px 16px;
+  background:linear-gradient(135deg,var(--accent) 0%,#b86f16 100%);
+  color:#fff;
+  font-size:14px;
+  font-weight:800;
+  cursor:pointer;
+  box-shadow:0 14px 28px rgba(217,134,28,.22);
+}
+.submit-btn:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+  box-shadow:none;
+}
+.submit-note{
+  margin-top:10px;
+  font-size:12px;
+  color:var(--muted);
+  text-align:center;
+}
+.inline-banner{
+  margin-bottom:18px;
+  border:1px solid var(--border);
+  background:#fff;
+  border-radius:16px;
+  padding:14px 16px;
+  color:var(--muted);
+  font-size:13px;
+  box-shadow:var(--shadow);
+}
+.inline-banner strong{color:var(--text);}
+.empty{
+  padding:28px 22px;
+  color:var(--muted);
+  text-align:center;
+  font-size:14px;
+}
+@media(max-width:1080px){
+  .summary{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .layout{
+    grid-template-columns:1fr;
+  }
+  .cart-panel{
+    position:static;
+  }
+  .panel{
+    border-radius:20px;
+  }
+}
+@media(max-width:720px){
+  .page{
+    padding:14px 12px 24px;
+  }
+  .topbar{
+    position:sticky;
+    top:0;
+    z-index:40;
+    padding:8px 0 12px;
+    margin-bottom:18px;
+    background:linear-gradient(180deg,rgba(247,251,255,.98) 0%,rgba(238,243,248,.95) 100%);
+    backdrop-filter:blur(10px);
+  }
+  .brand{
+    gap:12px;
+  }
+  .brand img{
+    height:46px;
+  }
+  .page-title{
+    font-size:24px;
+  }
+  .summary{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+  }
+  .summary-card{
+    padding:14px 14px 12px;
+    border-radius:16px;
+  }
+  .summary-value{
+    font-size:22px;
+  }
+  .panel-head,
+  .cart-body{
+    padding-left:14px;
+    padding-right:14px;
+  }
+  .panel-head{
+    padding-top:16px;
+    padding-bottom:14px;
+  }
+  .panel-title{
+    font-size:19px;
+  }
+  .catalog-table{
+    table-layout:fixed;
+  }
+  .catalog-table thead th{
+    padding:12px 10px;
+    font-size:10px;
+  }
+  .catalog-table tbody td{
+    padding:14px 10px;
+    font-size:12px;
+    border-bottom:1px solid #e7edf4;
+  }
+  .reward-media{
+    width:76px;
+  }
+  .thumb{
+    width:64px;
+    height:64px;
+    border-radius:14px;
+  }
+  .reward-name{
+    font-size:14px;
+  }
+  .reward-meta{
+    font-size:11px;
+  }
+  .points-pill,
+  .status-pill{
+    min-width:auto;
+    padding:8px 10px;
+    font-size:11px;
+  }
+  .action-btn{
+    min-width:96px;
+    padding:10px 12px;
+    font-size:11px;
+  }
+  .action-btn,
+  .submit-btn,
+  .back-btn{
+    min-height:46px;
+  }
+  .cart-panel{
+    border-radius:20px;
+  }
+}
+@media(max-width:480px){
+  .summary{
+    grid-template-columns:1fr;
+  }
+  .layout{
+    gap:16px;
+  }
+  .topbar{
+    gap:12px;
+  }
+  .back-btn,
+  .submit-btn{
+    width:100%;
+  }
+  .panel{
+    border-radius:18px;
+  }
+  .catalog-table thead th{
+    padding:10px 8px;
+    font-size:9px;
+  }
+  .catalog-table tbody td{
+    padding:12px 8px;
+    font-size:11px;
+  }
+  .reward-media{
+    width:68px;
+  }
+  .thumb{
+    width:56px;
+    height:56px;
+  }
+  .reward-name{
+    font-size:13px;
+  }
+  .reward-meta{
+    font-size:10px;
+  }
+  .points-pill,
+  .status-pill{
+    padding:7px 8px;
+    font-size:10px;
+  }
+  .action-btn{
+    min-width:82px;
+    padding:9px 10px;
+    font-size:10px;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="brand">
+        <img src="pragathi_club.png" alt="Pragathi Club Logo">
+        <div>
+          <div class="page-title">Reward Catalogue</div>
+        </div>
+      </div>
+      <button class="back-btn" type="button" onclick="goToDashboard()">Back to Dashboard</button>
+    </div>
+
+    <div class="summary">
+      <div class="summary-card">
+        <div class="summary-label">Outlet ID</div>
+        <div class="summary-value" id="outletId">-</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Outlet Name</div>
+        <div class="summary-value" id="outletName">-</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Available Points</div>
+        <div class="summary-value" id="totalPoints">0</div>
+        <div class="summary-note">Current points available for redemption</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Balance After Cart</div>
+        <div class="summary-value" id="summaryBalance">0</div>
+        <div class="summary-note">Updates immediately when items are added or removed</div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Eligible Rewards</div>
+          </div>
+          <div class="reward-count" id="rewardCount">0 Rewards</div>
+        </div>
+        <div id="catalogArea"></div>
+      </section>
+
+      <aside class="panel cart-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Redemption Cart</div>
+          </div>
+        </div>
+        <div class="cart-body">
+          <div class="balance-card">
+            <div class="balance-label">Balance Points</div>
+            <div class="balance-value" id="balancePoints">0</div>
+            <div class="balance-sub" id="cartStatus">No rewards selected yet.</div>
+          </div>
+
+          <div class="cart-list" id="cartItems"></div>
+
+          <div class="cart-total">
+            <div class="cart-row">
+              <span>Total Cart Items</span>
+              <strong id="cartCount">0</strong>
+            </div>
+            <div class="cart-row">
+              <span>Total Points Used</span>
+              <strong id="usedPoints">0</strong>
+            </div>
+          </div>
+
+          <button class="submit-btn" id="submitBtn" type="button" disabled>Submit Redemption</button>
+          <div class="submit-note" id="submitNote">Submitted redemption requests will be written to Supabase.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+const supabaseLib = window.supabase;
+const sb = supabaseLib?.createClient(
+  'https://hyjhikwzefmxmgxqzgiy.supabase.co',
+  'sb_publishable_10THZk6QObTD-T4_8jHU6g_JIqbgy71'
+);
+const ACCESS_TABLE = 'user_access_control';
+const REDEMPTION_TABLE = 'Item Wise Redemption';
+const rewardCatalogue = [
+  { points: 500, options: [
+    { name: 'Long way Iron Box', assetKey: 'iron-box', assetPath: 'assets/iron-box.jpg', fallback: 'assets/rewards/iron-box.svg' },
+    { name: 'Thermo Flask Set', assetKey: 'thermo-flask-set', assetPath: 'assets/thermo-flask.jpg', fallback: 'assets/rewards/thermo-flask-set.svg' }
+  ]},
+  { points: 750, options: [
+    { name: 'Milton Flask', assetKey: 'milton-flask', assetPath: 'assets/milton flask.webp', fallback: 'assets/rewards/milton-flask.svg' },
+    { name: 'Wipro Steam Iron Box', assetKey: 'wipro-steam-iron-box', assetPath: 'assets/wipro steam iron box.webp', fallback: 'assets/rewards/wipro-steam-iron-box.svg' }
+  ]},
+  { points: 1000, options: [
+    { name: 'Pegion Electric Kettle', assetKey: 'pegion-electric-kettle', assetPath: 'assets/pigen electric kettle.webp', fallback: 'assets/rewards/pegion-electric-kettle.svg' },
+    { name: 'Aristocrat Duffle Bag', assetKey: 'aristocrat-duffle-bag', assetPath: 'assets/Aristocrat Bag.jpg', fallback: 'assets/rewards/aristocrat-duffle-bag.svg' }
+  ]},
+  { points: 1500, options: [
+    { name: 'Aristocrat Trolly', assetKey: 'aristocrat-trolly', assetPath: 'assets/Aristocrat trally.jpg', fallback: 'assets/rewards/aristocrat-trolly.svg' },
+    { name: 'Pegion Non Stick Pan', assetKey: 'pegion-non-stick-pan', assetPath: 'assets/Pegion non stick .webp', fallback: 'assets/rewards/pegion-non-stick-pan.svg' }
+  ]},
+  { points: 3000, options: [
+    { name: 'Boat Smart Watch', assetKey: 'boat-smart-watch', assetPath: "assets/Boat smart watch'.webp", fallback: 'assets/rewards/boat-smart-watch.svg' },
+    { name: 'Maharaja Mixi', assetKey: 'maharaja-mixi', assetPath: 'assets/Maharaja mixi.avif', fallback: 'assets/rewards/maharaja-mixi.svg' }
+  ]},
+  { points: 4000, options: [
+    { name: 'V Guard Fan', assetKey: 'v-guard-fan', assetPath: 'assets/V Guard Fan.webp', fallback: 'assets/rewards/v-guard-fan.svg' },
+    { name: 'Crompton Stove', assetKey: 'crompton-stove', assetPath: 'assets/Crompton stove.jpg', fallback: 'assets/rewards/crompton-stove.svg' }
+  ]},
+  { points: 5000, options: [
+    { name: 'AQUA D Purifier', assetKey: 'aqua-d-purifier', assetPath: 'assets/AQUA D Purifier.jpg', fallback: 'assets/rewards/aqua-d-purifier.svg' },
+    { name: 'KENT Sunstar Cooktop', assetKey: 'kent-sunstar-cooktop', assetPath: 'assets/KENT Sunstar.jpg', fallback: 'assets/rewards/kent-sunstar-cooktop.svg' }
+  ]},
+  { points: 6000, options: [
+    { name: 'Bajaj PX Cooler', assetKey: 'bajaj-px-cooler', assetPath: 'assets/Bajaj PX cooler.webp', fallback: 'assets/rewards/bajaj-px-cooler.svg' },
+    { name: 'Leader Beast Cycle', assetKey: 'leader-beast-cycle', assetPath: 'assets/Leader Beast 2.webp', fallback: 'assets/rewards/leader-beast-cycle.svg' }
+  ]},
+  { points: 8000, options: [
+    { name: 'Leader Beast Cycle', assetKey: 'leader-beast-cycle', assetPath: 'assets/Leader Beast 2.webp', fallback: 'assets/rewards/leader-beast-cycle.svg' },
+    { name: 'IFB Microwave Oven', assetKey: 'ifb-microwave-oven', assetPath: 'assets/IFB micro oven.webp', fallback: 'assets/rewards/ifb-microwave-oven.svg' }
+  ]},
+  { points: 10000, options: [
+    { name: 'LG Washing Machine', assetKey: 'lg-washing-machine', assetPath: 'assets/LG Washing machie.jpg', fallback: 'assets/rewards/lg-washing-machine.svg' },
+    { name: 'Lenovo Tablet', assetKey: 'lenovo-tablet', assetPath: 'assets/Lenovo tablet.avif', fallback: 'assets/rewards/lenovo-tablet.svg' }
+  ]},
+  { points: 30000, options: [
+    { name: 'Whirlpool 1.5 Ton Split AC', assetKey: 'whirlpool-split-ac', assetPath: 'assets/Whirlpool 1.5 Ac.webp', fallback: 'assets/rewards/whirlpool-split-ac.svg' },
+    { name: 'Samsung LED Smart TV 43"', assetKey: 'samsung-smart-tv', assetPath: 'assets/SAMSUNG LED TV.avif', fallback: 'assets/rewards/samsung-smart-tv.svg' }
+  ]},
+  { points: 40000, options: [
+    { name: 'Whirlpool Fridge', assetKey: 'whirlpool-fridge', assetPath: 'assets/Whirlpool fridge.webp', fallback: 'assets/rewards/whirlpool-fridge.svg' },
+    { name: 'Dinning Set 6 Seat Woodstage', assetKey: 'dinning-set-woodstage', assetPath: 'assets/Dinning Set 6 Table.jpg', fallback: 'assets/rewards/dinning-set-woodstage.svg' }
+  ]},
+  { points: 50000, options: [
+    { name: 'Genuine Leather Sofa Set | 5 to 6 Seater', assetKey: 'leather-sofa-set', assetPath: 'assets/Genuine leather sofa set.jpg', fallback: 'assets/rewards/leather-sofa-set.svg' },
+    { name: 'Samsung Front Load Machine', assetKey: 'samsung-front-load-machine', assetPath: 'assets/Samsung front load machine.webp', fallback: 'assets/rewards/samsung-front-load-machine.svg' }
+  ]},
+  { points: 60000, options: [
+    { name: 'Voltas Beko Frost Free Refrigerator', assetKey: 'voltas-beko-refrigerator', assetPath: 'assets/Voltas Beko Fost free Refrigerator.webp', fallback: 'assets/rewards/voltas-beko-refrigerator.svg' },
+    { name: 'IFB AI Powered Machine', assetKey: 'ifb-ai-powered-machine', assetPath: 'assets/IFB AI Powerd Machine.webp', fallback: 'assets/rewards/ifb-ai-powered-machine.svg' }
+  ]},
+  { points: 80000, options: [
+    { name: 'Trip for Single Person', assetKey: 'trip-for-single-person', assetPath: 'assets/Solo trip.jpg', fallback: 'assets/rewards/trip-for-single-person.svg' },
+    { name: 'Get 99,999 MRP Worth Levista Products', assetKey: 'levista-products', assetPath: 'assets/levista products', fallback: 'assets/rewards/levista-products.svg' }
+  ]}
+];
+
+const assetExtensions = ['jpg', 'jpeg', 'png', 'webp', 'svg'];
+const appState = {
+  details: null,
+  rewards: [],
+  cart: [],
+  session: null,
+  access: null
+};
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function readParams() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    outletId: params.get('outletId') || '-',
+    outletName: params.get('outletName') || '-',
+    dbCode: params.get('dbCode') || '',
+    dbName: params.get('dbName') || '',
+    so: params.get('so') || '',
+    rsm: params.get('rsm') || '',
+    asm: params.get('asm') || '',
+    subzone: params.get('subzone') || '',
+    basePoints: Number(params.get('totalPoints') || 0),
+    availablePoints: Number(params.get('totalPoints') || 0)
+  };
+}
+
+function goToDashboard() {
+  window.location.href = 'index.html';
+}
+
+async function loadUserAccess(email) {
+  const { data, error } = await sb
+    .from(ACCESS_TABLE)
+    .select('*')
+    .eq('email', email)
+    .eq('is_active', true)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('No active access row found for this user.');
+  return data;
+}
+
+function parseAssignedSubzones(value) {
+  return String(value || '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
+function canAccessSubzone(subzone) {
+  const role = String(appState.access?.role || '').toLowerCase();
+  if (role === 'admin') return true;
+  const assignedSubzones = parseAssignedSubzones(appState.access?.subzone);
+  if (!assignedSubzones.length) return false;
+  return assignedSubzones.includes(String(subzone || '').trim());
+}
+
+function canAccessOutlet(details) {
+  const role = String(appState.access?.role || '').toLowerCase();
+  if (role === 'admin') return true;
+  if (role === 'asm') {
+    return String(details?.asm || '').trim() === String(appState.access?.asm || '').trim();
+  }
+  return canAccessSubzone(details?.subzone);
+}
+
+async function getRedeemedPoints(outletId) {
+  const { data, error } = await sb
+    .from(REDEMPTION_TABLE)
+    .select('Point,Qty')
+    .eq('Outlet ID', Number(outletId));
+  if (error) throw error;
+  return (data || []).reduce((sum, row) => sum + (Number(row.Point || 0) * Number(row.Qty || 0)), 0);
+}
+
+function resolveRewardImage(option) {
+  if (option.assetPath) {
+    return {
+      primary: [option.assetPath],
+      fallback: option.fallback
+    };
+  }
+
+  const base = `assets/${option.assetKey}`;
+  return {
+    primary: assetExtensions.map(ext => `${base}.${ext}`),
+    fallback: option.fallback
+  };
+}
+
+function attachRewardFallback(img, option) {
+  const sources = resolveRewardImage(option);
+  let index = 0;
+
+  const tryNext = () => {
+    if (index < sources.primary.length) {
+      img.src = sources.primary[index++];
+      return;
+    }
+    img.onerror = null;
+    img.src = sources.fallback;
+  };
+
+  img.onerror = tryNext;
+  tryNext();
+}
+
+function buildRewards(details) {
+  return rewardCatalogue
+    .flatMap(group => group.options.map(option => ({
+      id: option.assetKey,
+      name: option.name,
+      points: group.points,
+      assetKey: option.assetKey,
+      assetPath: option.assetPath || '',
+      fallback: option.fallback
+    })))
+    .sort((a, b) => a.points - b.points || a.name.localeCompare(b.name));
+}
+
+function getUsedPoints() {
+  return appState.cart.reduce((sum, item) => sum + (item.points * item.qty), 0);
+}
+
+function getBalancePoints() {
+  return Math.max(appState.details.availablePoints - getUsedPoints(), 0);
+}
+
+function canAddReward(reward) {
+  return Boolean(appState.access?.can_redeem) && reward.points <= getBalancePoints();
+}
+
+function renderCatalogue() {
+  const area = document.getElementById('catalogArea');
+
+  if (!appState.rewards.length) {
+    document.getElementById('rewardCount').textContent = '0 Rewards';
+    area.innerHTML = '<div class="empty">Reward catalogue is currently unavailable.</div>';
+    return;
+  }
+
+  document.getElementById('rewardCount').textContent = `${appState.rewards.length} Rewards`;
+
+  area.innerHTML = `
+    <table class="catalog-table">
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th>Reward Details</th>
+          <th>Points</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${appState.rewards.map(reward => {
+          const cartItem = appState.cart.find(item => item.id === reward.id);
+          const selected = Boolean(cartItem);
+          const addEnabled = canAddReward(reward);
+          const statusClass = selected ? 'selected' : 'ready';
+          const statusText = selected ? `In Cart: ${cartItem.qty}` : 'Available';
+          const disabledAttr = !addEnabled ? 'disabled' : '';
+          const metaText = selected
+            ? `Selected quantity: ${cartItem.qty}`
+            : reward.points > getBalancePoints()
+              ? 'Not enough balance points after current cart selection'
+              : 'Eligible for redemption';
+
+          return `
+            <tr>
+              <td class="reward-media">
+                <div class="thumb">
+                  <img src="${escapeHtml(reward.fallback)}" data-asset-key="${escapeHtml(reward.assetKey)}" data-asset-path="${escapeHtml(reward.assetPath)}" data-fallback="${escapeHtml(reward.fallback)}" alt="${escapeHtml(reward.name)}">
+                </div>
+              </td>
+              <td>
+                <div class="reward-name">${escapeHtml(reward.name)}</div>
+                <div class="reward-meta">${escapeHtml(metaText)}</div>
+              </td>
+              <td><span class="points-pill">${reward.points.toLocaleString()} pts</span></td>
+              <td><span class="status-pill ${statusClass}">${statusText}</span></td>
+              <td>
+                <button class="action-btn add" type="button" onclick="addToCart('${escapeHtml(reward.id)}')" ${disabledAttr}>Add</button>
+              </td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+
+  bindRewardImages();
+}
+
+function renderCart() {
+  const cartItems = document.getElementById('cartItems');
+  const usedPoints = getUsedPoints();
+  const balancePoints = getBalancePoints();
+
+  document.getElementById('cartCount').textContent = appState.cart.length.toLocaleString();
+  document.getElementById('usedPoints').textContent = usedPoints.toLocaleString();
+  document.getElementById('balancePoints').textContent = balancePoints.toLocaleString();
+  document.getElementById('summaryBalance').textContent = balancePoints.toLocaleString();
+
+  const status = appState.cart.length
+    ? `${appState.cart.length} reward${appState.cart.length > 1 ? 's are' : ' is'} ready for submission.`
+    : 'No rewards selected yet.';
+  document.getElementById('cartStatus').textContent = status;
+
+  if (!appState.cart.length) {
+    cartItems.innerHTML = '<div class="cart-empty">Add rewards from the catalogue and they will appear here under the cart.</div>';
+  } else {
+    cartItems.innerHTML = appState.cart.map(item => `
+      <div class="cart-item">
+        <div class="cart-thumb">
+          <img src="${escapeHtml(item.fallback)}" data-asset-key="${escapeHtml(item.assetKey)}" data-asset-path="${escapeHtml(item.assetPath)}" data-fallback="${escapeHtml(item.fallback)}" alt="${escapeHtml(item.name)}">
+        </div>
+        <div>
+          <div class="cart-name">${escapeHtml(item.name)}</div>
+          <div class="cart-points">${item.points.toLocaleString()} points each</div>
+          <div class="qty-row">
+            <div class="qty-box">
+              <button class="qty-btn" type="button" onclick="decreaseQty('${escapeHtml(item.id)}')">-</button>
+              <span class="qty-value">${item.qty}</span>
+              <button class="qty-btn" type="button" onclick="increaseQty('${escapeHtml(item.id)}')" ${item.points > getBalancePoints() ? 'disabled' : ''}>+</button>
+            </div>
+            <button class="cart-remove" type="button" onclick="removeFromCart('${escapeHtml(item.id)}')">Remove</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    bindRewardImages();
+  }
+
+  document.getElementById('submitBtn').disabled = appState.cart.length === 0 || !appState.access?.can_submit_redemption;
+}
+
+function updateUi() {
+  renderCatalogue();
+  renderCart();
+}
+
+function addToCart(rewardId) {
+  const reward = appState.rewards.find(item => item.id === rewardId);
+  if (!reward || !canAddReward(reward)) {
+    return;
+  }
+  const existing = appState.cart.find(item => item.id === rewardId);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    appState.cart.push({ ...reward, qty: 1 });
+  }
+  updateUi();
+}
+
+function increaseQty(rewardId) {
+  const reward = appState.rewards.find(item => item.id === rewardId);
+  const cartItem = appState.cart.find(item => item.id === rewardId);
+  if (!reward || !cartItem || !canAddReward(reward)) {
+    return;
+  }
+  cartItem.qty += 1;
+  updateUi();
+}
+
+function decreaseQty(rewardId) {
+  const cartItem = appState.cart.find(item => item.id === rewardId);
+  if (!cartItem) {
+    return;
+  }
+  if (cartItem.qty <= 1) {
+    removeFromCart(rewardId);
+    return;
+  }
+  cartItem.qty -= 1;
+  updateUi();
+}
+
+function removeFromCart(rewardId) {
+  appState.cart = appState.cart.filter(item => item.id !== rewardId);
+  updateUi();
+}
+
+function bindRewardImages() {
+  document.querySelectorAll('img[data-asset-key]').forEach(img => {
+    const option = {
+      assetKey: img.dataset.assetKey,
+      assetPath: img.dataset.assetPath || '',
+      fallback: img.dataset.fallback
+    };
+    attachRewardFallback(img, option);
+  });
+}
+
+async function submitRedemption() {
+  if (!appState.cart.length) return;
+  if (!appState.access?.can_submit_redemption) {
+    window.alert('Submit Redemption is disabled for your login.');
+    return;
+  }
+
+  const phoneNumber = window.prompt('Enter Mobile Number');
+  if (!phoneNumber || !phoneNumber.trim()) {
+    window.alert('Mobile Number is required.');
+    return;
+  }
+
+  const personName = window.prompt('Enter Name of Person');
+  if (!personName || !personName.trim()) {
+    window.alert('Name of Person is required.');
+    return;
+  }
+
+  const submitBtn = document.getElementById('submitBtn');
+  const submitNote = document.getElementById('submitNote');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Submitting...';
+  submitNote.textContent = 'Writing redemption request to Supabase...';
+
+  try {
+    const pointsUsed = getUsedPoints();
+    const itemPayload = appState.cart.map(item => ({
+      'Outlet ID': Number(appState.details.outletId || 0),
+      'Outlet Name': appState.details.outletName,
+      'DB Code': appState.details.dbCode || null,
+      'DB Name': appState.details.dbName || null,
+      'SO': appState.details.so || null,
+      'ASM': appState.details.asm || null,
+      'RSM': appState.details.rsm || null,
+      'Phone Number': phoneNumber.trim(),
+      'Name of Person': personName.trim(),
+      'Code': item.assetKey,
+      'Total Points': Number(appState.details.availablePoints || 0),
+      'Item Name': item.name,
+      'Point': item.points,
+      'Qty': item.qty,
+      'Submitted By Email': appState.session.user.email,
+      'Submitted By Role': appState.access.role
+    }));
+
+    const { error: itemError } = await sb.from(REDEMPTION_TABLE).insert(itemPayload);
+    if (itemError) throw itemError;
+
+    appState.details.availablePoints = getBalancePoints();
+    appState.cart = [];
+    appState.rewards = buildRewards(appState.details);
+    document.getElementById('totalPoints').textContent = appState.details.availablePoints.toLocaleString();
+    submitNote.textContent = `Redemption details saved successfully. ${pointsUsed.toLocaleString()} points used.`;
+    updateUi();
+    window.alert('Redemption details saved successfully.');
+  } catch (error) {
+    submitNote.textContent = error.message || 'Failed to submit redemption.';
+    window.alert(submitNote.textContent);
+  } finally {
+    submitBtn.textContent = 'Submit Redemption';
+    updateUi();
+  }
+}
+
+async function initPage() {
+  if (!sb) {
+    window.alert('Supabase client failed to load.');
+    window.location.href = 'index.html';
+    return;
+  }
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.user?.email) {
+    window.alert('Please sign in from the dashboard first.');
+    window.location.href = 'index.html';
+    return;
+  }
+
+  appState.session = session;
+  appState.access = await loadUserAccess(session.user.email);
+  appState.details = readParams();
+  if (!canAccessOutlet(appState.details)) {
+    window.alert('You do not have access to this outlet.');
+    window.location.href = 'index.html';
+    return;
+  }
+  const redeemedPoints = await getRedeemedPoints(appState.details.outletId);
+  appState.details.availablePoints = Math.max(appState.details.basePoints - redeemedPoints, 0);
+  appState.rewards = buildRewards(appState.details);
+
+  document.getElementById('outletId').textContent = appState.details.outletId;
+  document.getElementById('outletName').textContent = appState.details.outletName;
+  document.getElementById('totalPoints').textContent = appState.details.availablePoints.toLocaleString();
+  document.getElementById('summaryBalance').textContent = appState.details.availablePoints.toLocaleString();
+  document.getElementById('balancePoints').textContent = appState.details.availablePoints.toLocaleString();
+  document.getElementById('submitNote').textContent = appState.access.can_submit_redemption
+    ? 'Submitted redemption requests will be written to Supabase.'
+    : 'Submit Redemption is disabled by admin for your login.';
+  document.getElementById('submitBtn').addEventListener('click', submitRedemption);
+  updateUi();
+}
+
+window.addEventListener('DOMContentLoaded', initPage);
+</script>
+</body>
+</html>
